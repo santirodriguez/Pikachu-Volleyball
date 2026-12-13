@@ -159,6 +159,8 @@ install -m 0644 "$INTER_LICENSE" \
   "$APPDIR/usr/share/licenses/pikachu-volleyball-native/Inter-LICENSE.txt"
 install -m 0644 "$ROOT/src/resources/assets/images/sprite_sheet.png" \
   "$APPDIR/usr/bin/assets/sprite_sheet.png"
+install -m 0644 "$ROOT/src/resources/assets/images/menu-sunset.png" \
+  "$APPDIR/usr/bin/assets/menu-sunset.png"
 install -m 0644 "$ROOT/src/resources/assets/images/sprite_sheet.json" \
   "$APPDIR/usr/bin/assets/sprite_sheet.json"
 install -m 0644 "$SDL_SOURCE/LICENSE.txt" \

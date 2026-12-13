@@ -263,7 +263,7 @@ test('Phase 2 resolves the targeted locale shell gaps', () => {
   const chinese = read('src/zh/index.html');
 
   assert.match(strings, /Presioná Golpe fuerte para una revancha rápida/);
-  assert.match(strings, /Retomá exactamente el partido/);
+  assert.match(strings, /La partida sigue donde la dejaste/);
   assert.match(strings, /Cerrá el AppImage y volvé/);
   assert.match(strings, /Prem Cop potent per jugar una revenja ràpida/);
   assert.match(strings, /按下强力击球键可快速再来一局/);

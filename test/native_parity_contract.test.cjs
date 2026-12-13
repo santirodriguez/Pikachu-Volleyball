@@ -454,8 +454,11 @@ test('Phase 1 native menu keeps geometry state-owned and readable', () => {
   assert.match(renderer, /is_nav && selected/);
   assert.match(
     renderer,
-    /title, 18, 42, 120, 7\.6f, palette->nav_text/
+    /title, 18, 32, 124, 15, palette->nav_text/
   );
+  assert.match(state, /showSunset: visible && currentNavId\(\) === 'continue'/);
+  assert.match(css, /menu-sunset\.png/);
+  assert.match(read('scripts/build-native-appimage.sh'), /menu-sunset\.png/);
   assert.match(css, /--pv-nav-text/);
   assert.match(css, /\.pv-menu-resume-card/);
   assert.match(css, /overflow-wrap: anywhere/);

@@ -1580,6 +1580,18 @@ static bool render_frame(NativeRuntime *state, bool validate_pixels,
     JS_FreeValue(state->context, frame);
     return false;
   }
+  NativeMenuRenderer *menu = &state->menu_renderer;
+  bool show_sunset = false;
+  if (!menu->sunset &&
+      js_object_get_bool(state->context, menu_frame, "showSunset", &show_sunset) &&
+      show_sunset) {
+    char path[PATH_MAX];
+    int width, height;
+    if (join_path(path, sizeof(path), state->base_path, "assets/menu-sunset.png")) {
+      menu->sunset = load_png_texture(state->renderer, path, &width, &height);
+      if (menu->sunset) SDL_SetTextureScaleMode(menu->sunset, SDL_SCALEMODE_NEAREST);
+    }
+  }
   bool menu_ok =
       native_accessibility_sync(&state->accessibility, state->context,
                                 menu_frame) &&
@@ -1641,6 +1653,10 @@ static bool dispatch_event(NativeRuntime *state, SDL_Event *event,
       native_accessibility_set_window_focus(&state->accessibility, true);
       return native_audio_set_muted(&state->audio, false);
     case SDL_EVENT_RENDER_DEVICE_RESET:
+      if (state->menu_renderer.sunset) {
+        SDL_DestroyTexture(state->menu_renderer.sunset);
+        state->menu_renderer.sunset = NULL;
+      }
       SDL_DestroyTexture(state->sprite_texture);
       state->sprite_texture = load_png_texture(state->renderer, sprite_path,
                                                &state->sprite_width,

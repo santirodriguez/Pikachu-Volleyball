@@ -723,13 +723,13 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
       panelKicker: section.kicker || '',
       panelTitle: section.title || copy.nav[currentNavId()],
       panelBody: section.body || '',
-      panelPoster: section.poster || '',
+      showSunset: visible && currentNavId() === 'continue',
       panelHelp: section.help || '',
       status: status || copy.status.ready,
       navigationHint:
         mode === 'panel'
           ? `Esc · ${copy.hints.returnToMenu}`
-          : `Tab · ${copy.hints.navigate}`,
+          : `↑ ↓ ${copy.hints.navigate}    Enter ${copy.hints.select}`,
       trigger: visible ? null : buildTriggerItem(),
       navItems,
       panelItems,

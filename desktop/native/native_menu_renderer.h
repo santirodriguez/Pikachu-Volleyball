@@ -8,6 +8,7 @@
 typedef struct NativeMenuRenderer NativeMenuRenderer;
 
 struct NativeMenuRenderer {
+  SDL_Texture *sunset;
   void *font;
   void *fallback_font;
   bool initialized;

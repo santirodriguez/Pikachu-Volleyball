@@ -170,7 +170,7 @@ export function setUpIntegratedMenu(commands) {
     }
     hints.innerHTML = `
       <span><kbd>↑</kbd><kbd>↓</kbd> ${strings.hints.navigate}</span>
-      <span><kbd>Z</kbd><kbd>Shift</kbd><kbd>Ctrl</kbd><kbd>Enter</kbd> ${strings.hints.select}</span>
+      <span><kbd>Enter</kbd> ${strings.hints.select}</span>
       <span><kbd>Esc</kbd> ${strings.hints.back}</span>
     `;
   }
@@ -202,6 +202,8 @@ export function setUpIntegratedMenu(commands) {
   function renderPanel() {
     if (detail === null) return;
     const id = currentNavId();
+    detail.dataset.section = id;
+    detail.scrollTop = 0;
     detail.innerHTML = `${getPanelMarkup(
       id,
       strings,
@@ -987,8 +989,6 @@ function getPanelMarkup(id, strings, settings) {
       strings.continue.body
     )}
       <div class="pv-menu-resume-card">
-        <strong>${PRODUCT_NAME}</strong>
-        <span>${strings.continue.poster}</span>
         <p>${strings.continue.help}</p>
         <button type="button" class="pv-menu-primary-action pv-menu-resume-action" data-command="continue">${strings.continue.action}</button>
       </div>`;
