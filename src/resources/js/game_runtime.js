@@ -156,6 +156,13 @@ function warmUpAudioAssets() {
       window.setTimeout(callback, 300);
     });
   idleCallback(() => {
+    // Controlled pages already have all sounds in the precache. Avoid leaving
+    // speculative media range requests open while a new worker takes over.
+    try {
+      if (window.navigator.serviceWorker?.controller) return;
+    } catch {
+      // Storage may be disabled in an embedded game.
+    }
     for (const prop in ASSETS_PATH.SOUNDS) {
       const audio = new Audio(ASSETS_PATH.SOUNDS[prop]);
       audio.preload = 'auto';
