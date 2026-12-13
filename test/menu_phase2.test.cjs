@@ -313,3 +313,21 @@ test('native application forwards Shift+Tab to the real menu state', () => {
   assert.equal(frame.mode, 'panel');
   assert.equal(frame.panelItems.find((item) => item.focused).id, 'action:quit');
 });
+
+test('native motion invalidates only when the hovered target changes', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  const menu = createNativeMenuState(createCommands().api, 'en');
+  const move = (x, y) => menu.handlePointer(x, y, false);
+  const { trigger } = menu.getFrame();
+  assert.equal(move(-1, -1), false);
+  assert.equal(move(trigger.x + 1, trigger.y + 1), true);
+  assert.equal(move(trigger.x + 2, trigger.y + 2), false);
+  assert.equal(move(-1, -1), true);
+  menu.handlePointer(trigger.x + 1, trigger.y + 1, true);
+  const [first, second] = menu.getFrame().navItems;
+  assert.equal(move(first.x + 1, first.y + 1), true);
+  assert.equal(move(first.x + 2, first.y + 2), false);
+  assert.equal(move(second.x + 1, second.y + 1), true);
+  assert.equal(move(-1, -1), true);
+  assert.equal(move(-1, -1), false);
+});

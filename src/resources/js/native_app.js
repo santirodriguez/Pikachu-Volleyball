@@ -231,6 +231,10 @@ export function getStateId() {
   return requireApplication().core.getCurrentStateId();
 }
 
+export function isPaused() {
+  return requireApplication().core.isPaused();
+}
+
 export function getTargetFps() {
   return requireApplication().core.normalFPS;
 }

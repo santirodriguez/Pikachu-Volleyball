@@ -158,3 +158,26 @@ fresh candidate build and targeted retest.
 
 Passing this checklist does not authorize a merge to `main`, tag creation,
 GitHub Release publication or public distribution.
+
+## Idle and resume checks
+
+For a local comparison, launch with `PV_NATIVE_LOOP_STATS=1`. Normal exit
+prints totals for simulation steps, successful presents and event waits to
+stderr. These are application counters, not CPU or GPU measurements. Compare
+two otherwise identical sessions with different pause lengths. Exclude the
+menu open/close and window exposure frames.
+
+- Leave a static pause menu untouched. A longer pause should add no steps or
+  presents. Music can wake the loop to service audio. Check continuity across
+  a full music loop, including mute and unmute.
+- While paused, navigate with keys, pointer and assistive technology. Check
+  hover, dialog focus, speed, sound and language changes without resuming.
+  Quit while paused and confirm settings survive relaunch.
+- Minimize during a rally. Expect continued play without presentation on
+  Linux. Restore, resize and change display scale. Repeat while explicitly
+  paused and check the menu remains paused and repaints correctly.
+- At each speed, repeat pause and resume with keys held and after focus loss.
+  Check for stuck input, delayed controls, extra steps or catch-up bursts.
+- On Web, test a hidden initial load, tab switching, back/forward restoration,
+  menu chunk failure and retry, restart, and visibility changes while paused.
+  Verify a single running ticker after resume and a single first-frame mark.

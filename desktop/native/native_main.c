@@ -456,7 +456,7 @@ static bool js_handle_key(NativeRuntime *state, const char *code, bool is_down,
 }
 
 static bool js_handle_pointer(NativeRuntime *state, double x, double y,
-                              bool is_down) {
+                              bool is_down, bool *dirty) {
   JSValue arguments[3] = {
       JS_NewFloat64(state->context, x),
       JS_NewFloat64(state->context, y),
@@ -469,6 +469,7 @@ static bool js_handle_pointer(NativeRuntime *state, double x, double y,
     JS_FreeValue(state->context, arguments[index]);
   }
   if (!ok) return false;
+  if (dirty && JS_ToBool(state->context, result) == 1) *dirty = true;
   JS_FreeValue(state->context, result);
   return true;
 }
@@ -1091,7 +1092,23 @@ static bool validate_scancode_mapping(void) {
   return true;
 }
 
+// Skip missed deadlines without advancing the simulation or moving a future
+// deadline earlier. Keep the same integer frame period as active play.
+static uint64_t resume_deadline(uint64_t next, uint64_t now, uint64_t period) {
+  if (now <= next) return next;
+  if (period == 0) return now;
+  uint64_t remainder = (now - next) % period;
+  return remainder ? now + period - remainder : now;
+}
+
 static bool run_self_test(NativeRuntime *state) {
+  if (resume_deadline(1040, 1010, 40) != 1040 ||
+      resume_deadline(1000, 11001, 40) != 11040 ||
+      resume_deadline(1000, 11000, 50) != 11000 ||
+      resume_deadline(1000, 11001, 33) != 11032) {
+    fprintf(stderr, "Native pause deadline regression\n");
+    return false;
+  }
   int target_fps = 0;
   char json[16384];
 
@@ -1170,7 +1187,9 @@ static bool run_self_test(NativeRuntime *state) {
   }
   printf("native_quick_rematch_hint=PASS\n");
 
+  int paused = 0;
   if (!js_handle_key(state, "KeyP", true, false) ||
+      !js_get_int(state, "isPaused", &paused) || !paused ||
       !js_get_string(state, "getStateJson", json, sizeof(json)) ||
       !contains(json, "\"paused\":true") ||
       !js_handle_key(state, "KeyP", false, false) ||
@@ -1346,8 +1365,8 @@ static bool run_self_test(NativeRuntime *state) {
 
   if (!js_handle_key(state, "KeyP", true, false) ||
       !js_handle_key(state, "KeyP", false, false) ||
-      !js_handle_pointer(state, 20.0, 126.0, true) ||
-      !js_handle_pointer(state, 160.0, 90.0, true) ||
+      !js_handle_pointer(state, 20.0, 126.0, true, NULL) ||
+      !js_handle_pointer(state, 160.0, 90.0, true, NULL) ||
       !js_get_string(state, "getStateJson", json, sizeof(json)) ||
       !contains(json, "\"winningScore\":15")) {
     fprintf(stderr, "Native pointer menu path failed\n");
@@ -1470,8 +1489,13 @@ static bool render_frame(NativeRuntime *state, bool validate_pixels,
     return false;
   }
 
-  SDL_SetRenderDrawColor(state->renderer, 0, 0, 0, 255);
-  SDL_RenderClear(state->renderer);
+  if (!SDL_SetRenderDrawColor(state->renderer, 0, 0, 0, 255) ||
+      !SDL_RenderClear(state->renderer)) {
+    fprintf(stderr, "SDL clear failed: %s\n", SDL_GetError());
+    JS_FreeValue(state->context, commands);
+    JS_FreeValue(state->context, frame);
+    return false;
+  }
 
   for (uint32_t index = 0; index < command_count; index += 1) {
     JSValue command = JS_GetPropertyUint32(state->context, commands, index);
@@ -1565,7 +1589,10 @@ static bool render_frame(NativeRuntime *state, bool validate_pixels,
 
   bool framebuffer_ok =
       menu_ok && (!validate_pixels || validate_framebuffer(state));
-  SDL_RenderPresent(state->renderer);
+  if (framebuffer_ok && !SDL_RenderPresent(state->renderer)) {
+    fprintf(stderr, "SDL present failed: %s\n", SDL_GetError());
+    framebuffer_ok = false;
+  }
 
   JS_FreeValue(state->context, commands);
   JS_FreeValue(state->context, frame);
@@ -1586,6 +1613,65 @@ static void destroy_runtime(NativeRuntime *state) {
   if (state->context) JS_FreeContext(state->context);
   if (state->runtime) JS_FreeRuntime(state->runtime);
   SDL_Quit();
+}
+
+static bool dispatch_motion(NativeRuntime *state, SDL_Event *event, bool *dirty) {
+  if (!SDL_ConvertEventToRenderCoordinates(state->renderer, event)) return false;
+  return js_handle_pointer(state, event->motion.x, event->motion.y, false, dirty);
+}
+
+static bool dispatch_event(NativeRuntime *state, SDL_Event *event,
+                           const char *sprite_path, bool *dirty, bool *menu_input) {
+  switch (event->type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+      if (event->type == SDL_EVENT_KEY_DOWN) *menu_input = true;
+      return dispatch_key_event(state, &event->key, event->type == SDL_EVENT_KEY_DOWN);
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+      if (event->button.button != SDL_BUTTON_LEFT) return true;
+      *menu_input = true;
+      return SDL_ConvertEventToRenderCoordinates(state->renderer, event) &&
+             js_handle_pointer(state, event->button.x, event->button.y, true, dirty);
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+      *dirty = true;
+      native_accessibility_set_window_focus(&state->accessibility, false);
+      return js_reset_inputs(state) && native_audio_set_muted(&state->audio, true);
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+      *dirty = true;
+      native_accessibility_set_window_focus(&state->accessibility, true);
+      return native_audio_set_muted(&state->audio, false);
+    case SDL_EVENT_RENDER_DEVICE_RESET:
+      SDL_DestroyTexture(state->sprite_texture);
+      state->sprite_texture = load_png_texture(state->renderer, sprite_path,
+                                               &state->sprite_width,
+                                               &state->sprite_height);
+      *dirty = true;
+      return state->sprite_texture != NULL;
+    case SDL_EVENT_RENDER_TARGETS_RESET:
+    case SDL_EVENT_WINDOW_EXPOSED:
+      *dirty = true;
+      return true;
+    default:
+      break;
+  }
+
+  if (native_accessibility_is_window_geometry_event(event->type) ||
+      event->type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED) {
+    native_accessibility_update_window_bounds(&state->accessibility);
+    *dirty = true;
+    return true;
+  }
+
+  uint64_t node_id = 0;
+  NativeAccessibilityAction action = NATIVE_ACCESSIBILITY_ACTION_NONE;
+  if (native_accessibility_translate_event(&state->accessibility, event,
+                                           &node_id, &action)) {
+    *menu_input = true;
+    *dirty = true;
+    return js_handle_accessibility_action(
+        state, node_id, action == NATIVE_ACCESSIBILITY_ACTION_FOCUS ? "focus" : "click");
+  }
+  return true;
 }
 
 int main(int argc, char **argv) {
@@ -1720,101 +1806,102 @@ int main(int argc, char **argv) {
   }
 
   bool quit = false;
+  bool dirty = true;
+  int paused = 0;
+  const bool measure = getenv("PV_NATIVE_LOOP_STATS") != NULL;
+  unsigned long long steps = 0, presents = 0, waits = 0;
   uint64_t next_tick = SDL_GetTicks();
   while (!quit) {
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
+    // Only consecutive motion can be collapsed. Flush it before a click,
+    // a resize or any other event that might change the hit test.
+    SDL_Event event, motion;
+    bool pending_motion = false;
+    bool menu_input = false;
+    int count = 0;
+    while (count < 128 && SDL_PollEvent(&event)) {
+      ++count;
+      if (event.type == SDL_EVENT_MOUSE_MOTION) {
+        motion = event;
+        pending_motion = true;
+        continue;
+      }
+      if (pending_motion && !dispatch_motion(&state, &motion, &dirty)) goto failed;
+      pending_motion = false;
       if (event.type == SDL_EVENT_QUIT) {
         quit = true;
-      } else if (event.type == SDL_EVENT_KEY_DOWN) {
-        if (!dispatch_key_event(&state, &event.key, true)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_KEY_UP) {
-        if (!dispatch_key_event(&state, &event.key, false)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_MOUSE_MOTION) {
-        SDL_Event logical_event = event;
-        if (!SDL_ConvertEventToRenderCoordinates(state.renderer,
-                                                 &logical_event) ||
-            !js_handle_pointer(&state, logical_event.motion.x,
-                               logical_event.motion.y, false)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
-                 event.button.button == SDL_BUTTON_LEFT) {
-        SDL_Event logical_event = event;
-        if (!SDL_ConvertEventToRenderCoordinates(state.renderer,
-                                                 &logical_event) ||
-            !js_handle_pointer(&state, logical_event.button.x,
-                               logical_event.button.y, true)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
-        native_accessibility_set_window_focus(&state.accessibility, false);
-        if (!js_reset_inputs(&state) ||
-            !native_audio_set_muted(&state.audio, true)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
-        native_accessibility_set_window_focus(&state.accessibility, true);
-        if (!native_audio_set_muted(&state.audio, false)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (native_accessibility_is_window_geometry_event(event.type)) {
-        native_accessibility_update_window_bounds(&state.accessibility);
-      } else {
-        uint64_t accessible_node_id = 0;
-        NativeAccessibilityAction accessible_action =
-            NATIVE_ACCESSIBILITY_ACTION_NONE;
-        if (native_accessibility_translate_event(
-                &state.accessibility, &event, &accessible_node_id,
-                &accessible_action)) {
-          const char *action =
-              accessible_action == NATIVE_ACCESSIBILITY_ACTION_FOCUS
-                  ? "focus"
-                  : "click";
-          if (!js_handle_accessibility_action(&state, accessible_node_id,
-                                              action)) {
-            destroy_runtime(&state);
-            return 2;
-          }
-        }
+        break;
+      }
+      if (!dispatch_event(&state, &event, sprite_path, &dirty, &menu_input)) {
+        goto failed;
+      }
+    }
+    if (quit) break;
+    if (pending_motion && !dispatch_motion(&state, &motion, &dirty)) goto failed;
+
+    int was_paused = paused;
+    if (menu_input) {
+      if (!js_get_int(&state, "isPaused", &paused)) goto failed;
+      if (paused || was_paused) dirty = true;
+      if (was_paused && !paused) {
+        int fps = 0;
+        if (!js_get_int(&state, "getTargetFps", &fps) || fps <= 0) goto failed;
+        next_tick = resume_deadline(next_tick, SDL_GetTicks(), 1000 / fps);
       }
     }
 
-    int target_fps = 25;
-    if (!js_get_int(&state, "getTargetFps", &target_fps) || target_fps <= 0) {
-      destroy_runtime(&state);
-      return 2;
-    }
     uint64_t now = SDL_GetTicks();
-    if (now >= next_tick) {
-      if (!step_runtime(&state)) {
+    if (!paused && now >= next_tick) {
+      int target_fps = 0;
+      if (!js_get_int(&state, "getTargetFps", &target_fps) || target_fps <= 0 ||
+          !step_runtime(&state)) {
         fprintf(stderr, "Native interactive runtime step failed\n");
-        destroy_runtime(&state);
-        return 2;
+        goto failed;
       }
+      if (measure) ++steps;
       uint64_t frame_ms = (uint64_t)(1000 / target_fps);
       next_tick = now + (frame_ms > 0 ? frame_ms : 1);
+      dirty = true;
+    } else if (menu_input) {
+      // Menu changes must reach the device and disk even with no game tick.
+      if (!process_audio_commands(&state) ||
+          !persist_preferences_if_dirty(&state)) goto failed;
     }
 
-    if (!native_audio_pump(&state.audio) ||
-        !process_platform_commands(&state, &quit, false) ||
-        !render_frame(&state, false, NULL)) {
-      destroy_runtime(&state);
-      return 2;
+    if (!process_platform_commands(&state, &quit, false)) goto failed;
+    if (quit) break;
+    if (!native_audio_pump(&state.audio)) goto failed;
+
+    // Minimize suppresses presentation only. An active rally still advances.
+    if (dirty && !(SDL_GetWindowFlags(state.window) &
+                   (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED))) {
+      if (!render_frame(&state, false, NULL)) goto failed;
+      if (measure) ++presents;
+      dirty = false;
     }
-    SDL_Delay(1);
+    if (count == 128) continue;
+
+    // The current pump keeps at least one complete music track queued.
+    // Without music a static menu only needs input or a window event.
+    Sint32 timeout = state.audio.bgm_playing ? 1000 : -1;
+    if (!paused) {
+      now = SDL_GetTicks();
+      if (now >= next_tick) continue;
+      timeout = (Sint32)(next_tick - now);
+    }
+    // NULL leaves the wake event queued for the single dispatch path above.
+    if (measure) ++waits;
+    SDL_WaitEventTimeout(NULL, timeout);
+  }
+
+  if (measure) {
+    fprintf(stderr, "native_loop steps=%llu presents=%llu waits=%llu\n",
+            steps, presents, waits);
   }
 
   destroy_runtime(&state);
   return 0;
+
+failed:
+  destroy_runtime(&state);
+  return 2;
 }

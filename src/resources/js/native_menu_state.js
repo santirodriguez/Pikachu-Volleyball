@@ -994,26 +994,28 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
   }
 
   function handlePointer(x, y, isDown) {
-    const frame = getFrame();
-
+    // Motion reports a hover change so the host can skip redundant presents.
+    const previousHover = hoveredNodeId;
     if (!visible) {
-      const trigger = frame.trigger;
+      const trigger = buildTriggerItem();
       const overTrigger = Boolean(trigger && inBounds(trigger, x, y));
       hoveredNodeId = overTrigger ? trigger.nodeId : null;
       if (isDown && overTrigger) {
         triggerFocused = true;
         open();
       }
-      return overTrigger;
+      return isDown ? overTrigger : previousHover !== hoveredNodeId;
     }
 
+    const frame = getFrame();
     const items = frame.modal
       ? frame.modal.items
       : [...frame.navItems, ...frame.panelItems];
     const item = items.find((candidate) => inBounds(candidate, x, y)) || null;
     hoveredNodeId = item?.nodeId || null;
 
-    if (!isDown || !item) return true;
+    if (!isDown) return previousHover !== hoveredNodeId;
+    if (!item) return true;
 
     focusNode(item.nodeId);
     if (item.kind === 'nav' && item.navId !== 'continue') {
