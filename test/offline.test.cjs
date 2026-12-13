@@ -20,7 +20,11 @@ function browser() {
     return registration;
   };
   const window = Object.assign(new EventTarget(), {
-    location: { protocol: 'https:', search: '', reload: () => events.push('reload') },
+    location: {
+      protocol: 'https:',
+      search: '',
+      reload: () => events.push('reload'),
+    },
     navigator: { serviceWorker: workers },
     document: { getElementById: (id) => buttons[id] },
   });
@@ -28,7 +32,11 @@ function browser() {
     postMessage: (message) => events.push(message.type),
   });
   return {
-    window, workers, worker, registration, events,
+    window,
+    workers,
+    worker,
+    registration,
+    events,
     hidden: () => box.classList.has('hidden'),
     click: (id) => buttons[id].dispatchEvent(new Event('click')),
     control() {
@@ -99,7 +107,9 @@ test('a registration failure retries once when connectivity returns', async (t) 
   const b = browser();
   const register = b.workers.register;
   t.mock.method(console, 'warn', () => {});
-  b.workers.register = async () => { throw new Error('offline'); };
+  b.workers.register = async () => {
+    throw new Error('offline');
+  };
   await registerOffline(b.window);
   b.workers.register = register;
   b.window.dispatchEvent(new Event('online'));

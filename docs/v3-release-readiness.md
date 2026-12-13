@@ -6,8 +6,8 @@ Run the existing **Release Candidate Readiness** workflow on the exact current
 candidate branch head. Compare against `main` and the regression suite. The
 `v3-restart` phases below document earlier work. Record run, source
 SHA, artifact identity and measured checksum/size/startup in the candidate PR.
-Pair automated evidence with [manual QA](v3-manual-qa.md), distinguishing CI,
-Work/browser, user-device evidence and checks not performed.
+Record CI results, browser checks and [device tests](v3-manual-qa.md) separately.
+List any checks that remain open.
 
 ## Release architecture
 
