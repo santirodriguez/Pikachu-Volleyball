@@ -2,6 +2,7 @@
 
 const inputActionsModule = require('./input_actions.cjs');
 
+const { GAME_STATE_IDS } = require('./game_lifecycle.cjs');
 const { INPUT_ACTIONS } = inputActionsModule;
 
 /**
@@ -40,6 +41,21 @@ function createFrameInputFromActionSnapshot(snapshot = {}) {
   };
 }
 
+// Like the Web controller, read the keys only when the core accepts a frame.
+// A skipped slow-motion tick must not consume either player's pending hit.
+function stepWithActionStates(core, actionStates) {
+  if (!core.beginFrame()) return core.finish();
+  const players = actionStates.map((state) =>
+    createFrameInputFromActionSnapshot(state.createSnapshot())
+  );
+  const stateId = core.getCurrentStateId();
+  if (players[0].practiceReset === 1 && stateId === GAME_STATE_IDS.ROUND) {
+    core.requestPracticeReset();
+  }
+  return core.runState(stateId, { players });
+}
+
 module.exports = {
+  stepWithActionStates,
   createFrameInputFromActionSnapshot,
 };

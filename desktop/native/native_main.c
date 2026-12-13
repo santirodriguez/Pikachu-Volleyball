@@ -1140,8 +1140,8 @@ static bool run_self_test(NativeRuntime *state) {
 
   const char *power_hit_code = expect_migration ? "KeyQ" : "KeyZ";
   if (!js_handle_key(state, power_hit_code, true, false) ||
-      !step_runtime(state) ||
       !js_handle_key(state, power_hit_code, false, false) ||
+      !step_runtime(state) ||
       !js_get_string(state, "getStateJson", json, sizeof(json)) ||
       !contains(json, "\"state\":\"menu\"")) {
     fprintf(stderr,
@@ -1880,9 +1880,8 @@ int main(int argc, char **argv) {
     }
     if (count == 128) continue;
 
-    // The current pump keeps at least one complete music track queued.
-    // Without music a static menu only needs input or a window event.
-    Sint32 timeout = state.audio.bgm_playing ? 1000 : -1;
+    // A paused match still needs music refills, but never a redraw for them.
+    Sint32 timeout = state.audio.bgm_playing ? NATIVE_BGM_SERVICE_MS : -1;
     if (!paused) {
       now = SDL_GetTicks();
       if (now >= next_tick) continue;

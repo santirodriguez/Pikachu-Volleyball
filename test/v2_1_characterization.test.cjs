@@ -498,3 +498,23 @@ test('practice reset is consumed only from an active practice round', () => {
   assert.equal(game.ballResetRequested, false);
   assert.deepEqual([...game.scores], [0, 0]);
 });
+
+test('Web practice reset uses the sampled key and never carries into a later round', () => {
+  const { game, GAME_STATE_IDS } = loadControllerHarness();
+  game._isPracticeMode = true;
+  let resets = 0;
+  game.physics.ball.initializeForNewRound = () => {
+    resets++;
+  };
+  game.keyboardArray[0].practiceReset = 1;
+  game.gameLoop();
+  assert.equal(game.ballResetRequested, false);
+  game.transitionTo(GAME_STATE_IDS.ROUND);
+  game.keyboardArray[0].practiceReset = 0;
+  game.gameLoop();
+  assert.equal(resets, 0);
+  game.keyboardArray[0].practiceReset = 1;
+  game.gameLoop();
+  assert.equal(resets, 1);
+  assert.equal(game.ballResetRequested, false);
+});

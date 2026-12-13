@@ -6,6 +6,7 @@
 #include <limits.h>
 #include <stdbool.h>
 
+#define NATIVE_BGM_SERVICE_MS 250
 #define NATIVE_AUDIO_ASSET_COUNT 8
 #define NATIVE_AUDIO_SFX_STREAM_COUNT 8
 
@@ -25,6 +26,7 @@ typedef struct NativeAudio {
   bool backend_available;
   bool bgm_playing;
   bool muted;
+  int bgm_offset_bytes;
   int next_sfx_stream;
 } NativeAudio;
 

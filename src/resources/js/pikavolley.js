@@ -52,10 +52,6 @@ export class PikachuVolleyball {
       ),
     ];
 
-    this.ballResetKeyCode = 'KeyB';
-    this.ballResetKeyDownListener = this.onBallResetKeyDown.bind(this);
-    window.addEventListener('keydown', this.ballResetKeyDownListener);
-
     this.transitionTo(GAME_STATE_IDS.INTRO);
     this.setQuickRematchHintVisibility(false);
   }
@@ -64,6 +60,12 @@ export class PikachuVolleyball {
     if (!this.core.beginFrame()) return;
     this.keyboardArray[0].getInput();
     this.keyboardArray[1].getInput();
+    if (
+      this.keyboardArray[0].practiceReset === 1 &&
+      this.core.getCurrentStateId() === GAME_STATE_IDS.ROUND
+    ) {
+      this.core.requestPracticeReset();
+    }
     this.state();
   }
 
@@ -126,12 +128,6 @@ export class PikachuVolleyball {
 
   startQuickRematch() {
     this.applyCoreResult(this.core.startQuickRematch());
-  }
-
-  onBallResetKeyDown(event) {
-    if (event.code !== this.ballResetKeyCode || event.repeat) return;
-    this.core.requestPracticeReset();
-    event.preventDefault();
   }
 
   consumeBallResetRequest() {

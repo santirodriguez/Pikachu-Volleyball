@@ -74,18 +74,33 @@ function shouldHandlePauseShortcut(event) {
   );
 }
 
+const DISCRETE_ACTIONS = new Set([
+  INPUT_ACTIONS.POWER_HIT,
+  INPUT_ACTIONS.CONFIRM,
+  INPUT_ACTIONS.PRACTICE_RESET,
+]);
+
 class InputActionState {
   constructor(bindings) {
     this.bindings = normalizeBindings(bindings);
     this.boundCodes = new Set(Object.values(this.bindings).flat());
     this.downCodes = new Set();
+    this.pendingPresses = new Set();
     this.previousActionDown = new Map(
       Object.keys(this.bindings).map((action) => [action, false])
     );
   }
 
-  handleKeyDown(code) {
+  handleKeyDown(code, repeat = false) {
     if (!this.boundCodes.has(code)) return false;
+    if (this.downCodes.has(code)) return true;
+    for (const action of DISCRETE_ACTIONS) {
+      if (!this.bindings[action]?.includes(code)) continue;
+      // A held alternate is the same action. A repeat after a reset must
+      // not recreate a press that belonged to the old focus or menu.
+      if (repeat) return true;
+      if (!this.isActionDown(action)) this.pendingPresses.add(action);
+    }
     this.downCodes.add(code);
     return true;
   }
@@ -107,14 +122,18 @@ class InputActionState {
     for (const action of Object.keys(this.bindings)) {
       const isDown = this.isActionDown(action);
       down[action] = isDown;
-      pressed[action] = isDown && !this.previousActionDown.get(action);
+      pressed[action] = DISCRETE_ACTIONS.has(action)
+        ? this.pendingPresses.has(action)
+        : isDown && !this.previousActionDown.get(action);
       this.previousActionDown.set(action, isDown);
     }
+    this.pendingPresses.clear();
     return { down, pressed };
   }
 
   reset() {
     this.downCodes.clear();
+    this.pendingPresses.clear();
     for (const action of Object.keys(this.bindings)) {
       this.previousActionDown.set(action, false);
     }

@@ -102,7 +102,7 @@ export class PikaKeyboard extends PikaUserInput {
    * @param {KeyboardEvent} event
    */
   downHandler(event) {
-    if (this.actionState.handleKeyDown(event.code)) {
+    if (this.actionState.handleKeyDown(event.code, event.repeat)) {
       event.preventDefault();
     }
   }

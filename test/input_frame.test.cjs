@@ -73,3 +73,53 @@ test('shared frame input exposes fixed semantic recovery edges', () => {
   assert.equal(frame.back, 1);
   assert.equal(frame.practiceReset, 1);
 });
+
+test('short hits, confirmations and practice reset survive exactly one sample', () => {
+  const state = createState();
+  const sample = () =>
+    createFrameInputFromActionSnapshot(state.createSnapshot());
+  for (const code of ['KeyZ', 'ShiftLeft', 'KeyB', 'KeyA', 'KeyW']) {
+    state.handleKeyDown(code);
+    state.handleKeyUp(code);
+  }
+  assert.deepEqual(sample(), {
+    xDirection: 0,
+    yDirection: 0,
+    powerHit: 1,
+    confirm: 1,
+    back: 0,
+    pause: 0,
+    practiceReset: 1,
+  });
+  assert.deepEqual(sample(), createFrameInputFromActionSnapshot());
+});
+
+test('a complete release rearms a hit even between consecutive samples', () => {
+  const state = createState();
+  const hit = () =>
+    createFrameInputFromActionSnapshot(state.createSnapshot()).powerHit;
+  state.handleKeyDown('KeyZ');
+  assert.equal(hit(), 1);
+  state.handleKeyDown('ShiftLeft');
+  state.handleKeyUp('KeyZ');
+  assert.equal(hit(), 0);
+  state.handleKeyUp('ShiftLeft');
+  state.handleKeyDown('KeyZ');
+  assert.equal(hit(), 1);
+  state.handleKeyDown('KeyZ', true);
+  assert.equal(hit(), 0);
+});
+
+test('reset discards pending taps and ignores repeat until a fresh press', () => {
+  const state = createState();
+  state.handleKeyDown('KeyZ');
+  state.handleKeyUp('KeyZ');
+  state.handleKeyDown('KeyB');
+  state.reset();
+  state.handleKeyDown('KeyZ', true);
+  state.handleKeyDown('KeyB', true);
+  assert.deepEqual(
+    createFrameInputFromActionSnapshot(state.createSnapshot()),
+    createFrameInputFromActionSnapshot()
+  );
+});

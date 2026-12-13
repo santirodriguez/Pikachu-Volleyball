@@ -216,3 +216,27 @@ test('core preserves quick rematch, practice reset, pause and restart commands',
     ['game.visible', false],
   ]);
 });
+
+test('native sampling keeps both short hits through skipped ticks at every speed', () => {
+  const { InputActionState } = require('../src/resources/js/input_actions.cjs');
+  const { stepWithActionStates } = require('../src/resources/js/input_frame.cjs');
+  for (const fps of [20, 25, 30]) {
+    const core = createCore();
+    core.normalFPS = fps;
+    core.transitionTo(GAME_STATE_IDS.ROUND);
+    core.slowMotionFramesLeft = 1;
+    const actionStates = ['KeyQ', 'ControlLeft'].map((key) => {
+      const state = new InputActionState({ powerHit: key });
+      state.handleKeyDown(key);
+      state.handleKeyUp(key);
+      return state;
+    });
+    const hits = () =>
+      stepWithActionStates(core, actionStates).snapshot.lastFrameInputs.map(
+        (player) => player.powerHit
+      );
+    for (let i = 1; i < fps / 5; i++) assert.deepEqual(hits(), [0, 0]);
+    assert.deepEqual(hits(), [1, 1]);
+    assert.deepEqual(hits(), [0, 0]);
+  }
+});
