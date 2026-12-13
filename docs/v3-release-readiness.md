@@ -3,8 +3,8 @@
 ## Current reusable gate
 
 Run the existing **Release Candidate Readiness** workflow on the exact current
-candidate branch head. Use current `main` and `AGENTS.md` as integration authority;
-the historical `v3-restart` phases below are provenance only. Record run, source
+candidate branch head. Compare against `main` and the regression suite. The
+`v3-restart` phases below document earlier work. Record run, source
 SHA, artifact identity and measured checksum/size/startup in the candidate PR.
 Pair automated evidence with [manual QA](v3-manual-qa.md), distinguishing CI,
 Work/browser, user-device evidence and checks not performed.

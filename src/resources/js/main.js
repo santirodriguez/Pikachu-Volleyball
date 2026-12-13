@@ -6,6 +6,7 @@
  */
 'use strict';
 
+import offline from './offline.cjs';
 import { settingsStore } from './settings_store.js';
 import gameSettingsModule from './game_settings.cjs';
 
@@ -23,6 +24,7 @@ applyColorScheme(settingsStore.getSettings().colorScheme, document);
 prepareIntegratedMenuShell();
 prepareLoadingShell();
 scheduleGameRuntime();
+offline.registerOffline(window);
 
 function prepareIntegratedMenuShell() {
   document.documentElement.classList.add('integrated-menu-enabled');

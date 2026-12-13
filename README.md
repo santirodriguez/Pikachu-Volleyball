@@ -114,7 +114,7 @@ npm run build:desktop:linux
 ```
 
 - `npm run start` launches the development web server.
-- `npm run quality:check` runs lint, unit tests and the production web build.
+- `npm run quality:check` runs lint, unit tests, the production web build and a precache inventory check. With Google Chrome installed at `/usr/bin/google-chrome`, it also tests offline launch and updates on a temporary loopback server.
 - `npm run build:desktop:linux` builds the SDL3 + QuickJS Linux AppImage with the repository-owned native toolchain.
 
 ### Extension and release guides

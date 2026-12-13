@@ -1,0 +1,131 @@
+'use strict';
+
+// Check the emitted assets, including lazy chunks and audio, before serving them.
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } = require('node:fs');
+const { createServer } = require('node:http');
+const { tmpdir } = require('node:os');
+const { extname, join } = require('node:path');
+
+const sw = readFileSync('dist/sw.js', 'utf8');
+const files = readdirSync('dist', { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => join(entry.parentPath, entry.name).slice(5).replaceAll('\\', '/'));
+for (const file of files) {
+  if (/^(sw|workbox-[\w-]+)\.js$/.test(file) || file.endsWith('.txt')) continue;
+  assert.ok(sw.includes(file), 'Missing from precache: ' + file);
+}
+for (const file of ['images/menu-sunset.png', 'sounds/bgm.mp3']) {
+  assert.ok(files.includes('resources/assets/' + file), 'Missing asset: ' + file);
+}
+console.log('Production precache inventory passed.');
+
+const chrome = '/usr/bin/google-chrome';
+if (!existsSync(chrome)) {
+  console.log('Browser smoke skipped. Google Chrome for Linux is unavailable.');
+  return;
+}
+
+// Keep the test page outside the worker scope so it can cut off the origin.
+async function exercise() {
+  const frame = document.createElement('iframe');
+  document.body.appendChild(frame);
+  const wait = async (condition, label) => {
+    for (let i = 0; i < 200; i++) {
+      if (condition()) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error(label);
+  };
+  const find = (selector) => frame.contentDocument.querySelector(selector);
+  const load = async (locale) => {
+    await new Promise((resolve) => {
+      frame.onload = resolve;
+      frame.src = '/game/' + locale + '/';
+    });
+    await wait(() => find('#pv-menu-trigger'), 'Game startup: ' + locale);
+  };
+  await load('en');
+  await frame.contentWindow.navigator.serviceWorker.ready;
+  await fetch('/offline');
+  for (const locale of ['es-ar', 'ko', 'zh', 'ca', 'en']) {
+    await load(locale);
+    if (!frame.contentWindow.navigator.serviceWorker.controller) throw new Error(locale);
+    find('#pv-menu-trigger').click();
+    await wait(() => find('#pv-menu-overlay:not([hidden])'), 'Menu: ' + locale);
+    for (const file of ['images/menu-sunset.png', 'sounds/bgm.mp3']) {
+      const response = await frame.contentWindow.fetch('../resources/assets/' + file);
+      if (!response.ok || !(await response.arrayBuffer()).byteLength) throw new Error(file);
+    }
+  }
+  await fetch('/upgrade');
+  const registration = await frame.contentWindow.navigator.serviceWorker.ready;
+  await registration.update();
+  const prompt = '#update-notification-message-box:not(.hidden)';
+  await wait(() => find(prompt), 'New worker');
+  find('#later').click();
+  if (find(prompt) || !registration.waiting) throw new Error('Later');
+  await load('ca');
+  await wait(() => find(prompt), 'Waiting worker');
+  const previous = frame.contentDocument;
+  find('#update-now').click();
+  await wait(() => previous !== frame.contentDocument && find('#pv-menu-trigger'), 'Reload');
+  const current = await frame.contentWindow.navigator.serviceWorker.ready;
+  if (current.waiting || find(prompt)) throw new Error('Update not applied');
+}
+
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html',
+  '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
+let mode = 'online';
+let passed = false;
+const server = createServer((req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.url === '/') {
+    res.setHeader('Content-Type', 'text/html');
+    return res.end('<!doctype html><body><script>(' + exercise.toString() +
+      ')().then(() => fetch("/pass"), error => fetch("/fail", {method:"POST",body:String(error)}))</script>');
+  }
+  if (req.url === '/offline' || req.url === '/upgrade') {
+    mode = req.url.slice(1);
+    return res.end();
+  }
+  if (req.url === '/pass') {
+    passed = true;
+    console.log('Offline launch, menu, audio and worker upgrade passed.');
+    res.end();
+    return browser.kill();
+  }
+  if (req.url === '/fail') {
+    req.on('data', (chunk) => console.error(chunk.toString()));
+    req.on('end', () => browser.kill());
+    process.exitCode = 1;
+    return res.end();
+  }
+  const file = req.url.slice('/game/'.length).replace(/\/$/, '/index.html');
+  if (!req.url.startsWith('/game/') || !files.includes(file) || mode === 'offline') {
+    return res.writeHead(503).end();
+  }
+  res.setHeader('Content-Type', types[extname(file)] || 'application/octet-stream');
+  if (mode === 'upgrade' && file === 'sw.js') return res.end(sw + '\n// update');
+  res.end(readFileSync(join('dist', file)));
+});
+
+let browser;
+server.listen(0, '127.0.0.1', () => {
+  const profile = mkdtempSync(join(tmpdir(), 'volleyball-'));
+  browser = spawn(chrome, [
+    '--headless', '--no-first-run', '--disable-background-networking',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--user-data-dir=' + profile, 'http://127.0.0.1:' + server.address().port,
+  ], { stdio: 'inherit', timeout: 45000 });
+  browser.on('close', () => {
+    if (!passed) {
+      console.error('Browser smoke failed in ' + mode + ' mode.');
+      process.exitCode = 1;
+    }
+    server.close();
+    server.closeAllConnections();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+  });
+});
