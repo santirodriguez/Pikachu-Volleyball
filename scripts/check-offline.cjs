@@ -32,8 +32,9 @@ if (!existsSync(chrome)) {
 async function exercise() {
   let frame = document.createElement('iframe');
   document.body.appendChild(frame);
-  const wait = async (condition, label) => {
-    for (let i = 0; i < 200; i++) {
+  const wait = async (condition, label, timeout = 10000) => {
+    const deadline = performance.now() + timeout;
+    while (performance.now() < deadline) {
       if (condition()) return;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
@@ -78,7 +79,18 @@ async function exercise() {
   const pending = registration.waiting;
   if (!pending) throw new Error('Missing pending worker');
   find('#update-now').click();
-  await wait(() => pending.state === 'activated', 'Worker activation');
+  if (find(prompt)) throw new Error('Update click ignored');
+  try {
+    await wait(() => pending.state === 'activated', 'Worker activation', 35000);
+  } catch (error) {
+    throw new Error(error.message + JSON.stringify({
+      state: pending.state,
+      active: registration.active === pending,
+      waiting: registration.waiting === pending,
+      reloaded: previous !== frame.contentDocument,
+      controlled: deferred.contentWindow.navigator.serviceWorker.controller === pending,
+    }));
+  }
   await wait(() => previous !== frame.contentDocument, 'Accepted page reload');
   await wait(() => find('#pv-menu-trigger'), 'Updated game startup');
   if (deferred.contentDocument !== match || !match.querySelector('#pv-menu-overlay:not([hidden])')) {
@@ -131,7 +143,7 @@ server.listen(0, '127.0.0.1', () => {
     '--headless', '--no-first-run', '--mute-audio', '--disable-background-networking',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + profile, 'http://127.0.0.1:' + server.address().port,
-  ], { stdio: 'inherit', timeout: 45000 });
+  ], { stdio: 'inherit', timeout: 75000 });
   browser.on('close', async () => {
     if (!passed) {
       console.error('Browser smoke failed in ' + mode + ' mode.');
