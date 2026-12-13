@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/santirodriguez/pikachu-volleyball/releases"><img alt="Linux AppImage" src="https://img.shields.io/badge/Linux-AppImage-F7C948?style=for-the-badge&logo=linux&logoColor=111827"></a>
-  <img alt="Version 3.0.1" src="https://img.shields.io/badge/Version-3.0.1-E63946?style=for-the-badge">
+  <img alt="Version 3.0.2" src="https://img.shields.io/badge/Version-3.0.2-E63946?style=for-the-badge">
   <img alt="Five languages" src="https://img.shields.io/badge/Languages-5-4EA8DE?style=for-the-badge">
 </p>
 
@@ -34,7 +34,7 @@
   <img src="docs/screenshots/native-menu.png" alt="Native pause menu with keyboard hints and grouped actions" width="760">
 </p>
 
-Real native captures; [capture provenance and confirmation dialog](docs/screenshots/README.md).
+[How we captured the game, pause menu and restart dialog](docs/screenshots/README.md)
 
 ## A small game with a long memory
 
@@ -52,7 +52,7 @@ This edition is simply my way of looking after a game I remember fondly. The ori
 | **One coherent menu** | Pause, restart, match settings, audio, graphics, language and About in one place. |
 | **Editable controls** | Remap both players, detect conflicts and restore defaults whenever needed. |
 | **Five languages** | English, Español, Català, 한국어 and 中文. |
-| **Web foundation preserved** | The browser build remains part of the project rather than becoming an abandoned side quest. |
+| **Offline play** | Once the browser has cached the game, you can reopen any of the five languages offline. Choose when to apply an update. |
 | **Classic gameplay protected** | Physics, AI, scoring and timing remain faithful to the reverse-engineered implementation. |
 
 ## Download
@@ -63,7 +63,7 @@ This edition is simply my way of looking after a game I remember fondly. The ori
 2. Download the latest `.AppImage` for `x86_64` and `SHA256SUMS.txt`.
 3. Verify the checksum, allow the AppImage to run as a program and open it.
 
-See the [3.0.1 release notes](docs/releases/v3.0.1.md). Release candidates are built and validated by [Release Candidate Readiness](https://github.com/santirodriguez/pikachu-volleyball/actions/workflows/release-candidate-readiness.yml); publishing a GitHub Release triggers the definitive AppImage build and checksum attachment.
+This source tree targets [3.0.2](docs/releases/v3.0.2.md). Use the checksum from the same release as your download.
 
 ## Controls
 
@@ -94,7 +94,7 @@ browser; the Linux AppImage remains the primary desktop download.
 
 The browser foundation comes from [Kyutae Lee’s JavaScript reverse-engineering reimplementation](https://github.com/gorisanson/pikachu-volleyball). This edition would not exist without that careful work.
 
-The Linux desktop edition, integrated interface, controls, localization and current maintenance work are maintained by [Santiago Rodríguez](https://santiagorodriguez.com).
+The Linux desktop edition, integrated interface, controls and localization are maintained by [Santiago Rodríguez](https://santiagorodriguez.com).
 
 <details>
 <summary><strong>Development and packaging</strong></summary>
