@@ -29,7 +29,7 @@ if (!existsSync(chrome)) {
 
 // Keep the test page outside the worker scope so it can cut off the origin.
 async function exercise() {
-  const frame = document.createElement('iframe');
+  let frame = document.createElement('iframe');
   document.body.appendChild(frame);
   const wait = async (condition, label) => {
     for (let i = 0; i < 200; i++) {
@@ -66,11 +66,22 @@ async function exercise() {
   await wait(() => find(prompt), 'New worker');
   find('#later').click();
   if (find(prompt) || !registration.waiting) throw new Error('Later');
+  const deferred = frame;
+  const match = deferred.contentDocument;
+  frame = document.createElement('iframe');
+  document.body.appendChild(frame);
   await load('ca');
   await wait(() => find(prompt), 'Waiting worker');
   const previous = frame.contentDocument;
+  const pending = (await frame.contentWindow.navigator.serviceWorker.ready).waiting;
+  if (!pending) throw new Error('Missing pending worker');
   find('#update-now').click();
-  await wait(() => previous !== frame.contentDocument && find('#pv-menu-trigger'), 'Reload');
+  await wait(() => pending.state === 'activated', 'Worker activation');
+  await wait(() => previous !== frame.contentDocument, 'Accepted page reload');
+  await wait(() => find('#pv-menu-trigger'), 'Updated game startup');
+  if (deferred.contentDocument !== match || !match.querySelector('#pv-menu-overlay:not([hidden])')) {
+    throw new Error('Deferred match interrupted');
+  }
   const current = await frame.contentWindow.navigator.serviceWorker.ready;
   if (current.waiting || find(prompt)) throw new Error('Update not applied');
 }
@@ -115,7 +126,7 @@ let browser;
 server.listen(0, '127.0.0.1', () => {
   const profile = mkdtempSync(join(tmpdir(), 'volleyball-'));
   browser = spawn(chrome, [
-    '--headless', '--no-first-run', '--disable-background-networking',
+    '--headless', '--no-first-run', '--mute-audio', '--disable-background-networking',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + profile, 'http://127.0.0.1:' + server.address().port,
   ], { stdio: 'inherit', timeout: 45000 });

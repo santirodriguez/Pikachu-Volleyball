@@ -39,10 +39,8 @@ function watchUpdates(window, workers, registration) {
       if (worker !== offered) return;
       if (worker.state !== 'installed') box.classList.add('hidden');
       if (worker.state === 'redundant') accepted = null;
-      // A first visit without a controller may not emit controllerchange.
-      if (worker.state === 'activated' && !workers.controller) {
-        reloadIfAccepted(worker);
-      }
+      // Activation also covers pages that never had a controller.
+      if (worker.state === 'activated') reloadIfAccepted(worker);
     });
   }
 

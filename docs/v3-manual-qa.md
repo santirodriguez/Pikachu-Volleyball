@@ -134,7 +134,10 @@ Record browser/version, viewport and actual browser zoom separately from native 
 - [ ] Compact layout and actual 200% browser zoom keep every menu action reachable.
 - [ ] Initial online load registers the service worker; a subsequent offline reload
       still starts the cached game and opens the menu.
-- [ ] Installation and update prompts work on the tested supporting browser.
+- [ ] Install from a fresh profile, then reopen each locale offline. Open the
+  pause menu and check the sunset, effects and music.
+- [ ] With two tabs open, defer an update in one and accept it in the other.
+  Only the accepting tab should reload. Verify that the first match survives.
 - [ ] Menu-load failure/retry provides visible feedback and recovers pause/input.
 
 ## Result
@@ -143,7 +146,7 @@ Record browser/version, viewport and actual browser zoom separately from native 
 manual_appimage_qa=PASS|FAIL|PARTIAL
 tested_commit_sha=
 tested_appimage_sha256=
-evidence_kind=user-device|work-browser|headless-ci
+evidence_kind=user-device|browser|headless-ci
 checks_not_run=
 blocking_issues=
 notes=
