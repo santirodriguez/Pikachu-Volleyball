@@ -260,10 +260,10 @@ static bool outline_menu_rect(SDL_Renderer *renderer,
                         height, color);
 }
 
-static bool render_menu_text(NativeMenuRenderer *menu, SDL_Renderer *renderer,
+static bool render_menu_text_box(NativeMenuRenderer *menu, SDL_Renderer *renderer,
                              const NativeMenuCanvas *canvas, const char *text,
                              float x, float y, int wrap_width,
-                             float logical_size, SDL_Color color) {
+                             float logical_size, SDL_Color color, float box_height) {
   if (!text || text[0] == '\0') return true;
   TTF_Font *font = (TTF_Font *)menu->font;
   TTF_Font *fallback = (TTF_Font *)menu->fallback_font;
@@ -300,10 +300,27 @@ static bool render_menu_text(NativeMenuRenderer *menu, SDL_Renderer *renderer,
       (float)surface->w,
       (float)surface->h,
   };
+  // Center the actual wrapped lines. A long binding must stay inside its key.
+  if (box_height > 0) {
+    float available = box_height * canvas->scale_y;
+    if (destination.h > available) {
+      destination.w *= available / destination.h;
+      destination.h = available;
+    }
+    destination.y += (available - destination.h) * 0.5f;
+  }
   bool ok = SDL_RenderTexture(renderer, texture, NULL, &destination);
   SDL_DestroyTexture(texture);
   SDL_DestroySurface(surface);
   return ok;
+}
+
+static bool render_menu_text(NativeMenuRenderer *menu, SDL_Renderer *renderer,
+                             const NativeMenuCanvas *canvas, const char *text,
+                             float x, float y, int wrap_width,
+                             float logical_size, SDL_Color color) {
+  return render_menu_text_box(menu, renderer, canvas, text, x, y, wrap_width,
+                              logical_size, color, 0);
 }
 
 static bool render_logical_centered_text(NativeMenuRenderer *menu,
@@ -464,27 +481,26 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
 
   if (ok) {
     SDL_Color final_text = disabled ? palette->detail_muted : text_color;
-    float key_width = secondary_label[0] != '\0' ? (is_control ? 44.0f : 72.0f) : 0.0f;
+    float key_width = secondary_label[0] != '\0' ? (is_control ? 48.0f : 72.0f) : 0.0f;
     float label_width = (float)width - key_width - 14.0f;
     if (label_width < 28.0f) label_width = (float)width - 12.0f;
-    float text_y = (float)y + ((float)height - font_size * 1.18f) / 2.0f;
-    if (text_y < (float)y + 1.0f) text_y = (float)y + 1.0f;
-    ok = render_menu_text(menu, renderer, canvas, primary_label,
-                          (float)x + (is_nav ? 15 : 6), text_y, (int)label_width - (is_nav ? 7 : 0),
-                          font_size, final_text);
+    ok = render_menu_text_box(menu, renderer, canvas, primary_label,
+                              x + (is_nav ? 15 : 6), y + 1,
+                              (int)label_width - (is_nav ? 7 : 0),
+                              font_size, final_text, height - 2);
     if (ok && secondary_label[0] != '\0') {
       float key_x = (float)x + (float)width - key_width - 4.0f;
-      float key_y = (float)y + 3.0f;
-      float key_height = (float)height - 6.0f;
-      SDL_Color key_fill = focused ? palette->accent_cyan : palette->cream;
+      float key_y = (float)y + 2.0f;
+      float key_height = (float)height - 4.0f;
+      SDL_Color key_fill = palette->cream;
       ok = fill_menu_rect(renderer, canvas, key_x, key_y, key_width,
                           key_height, key_fill) &&
            outline_menu_rect(renderer, canvas, key_x, key_y, key_width,
                              key_height, 1.0f, palette->shell_border) &&
-           render_menu_text(menu, renderer, canvas, secondary_label,
-                            key_x + 4.0f, key_y + 1.0f,
-                            (int)key_width - 8, font_size - 0.4f,
-                            palette->detail_text);
+           render_menu_text_box(menu, renderer, canvas, secondary_label,
+                                key_x + 3, key_y + 1, (int)key_width - 6,
+                                font_size - 0.4f, palette->detail_text,
+                                key_height - 2);
     }
   }
 
