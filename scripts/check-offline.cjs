@@ -3,7 +3,8 @@
 // Check the emitted assets, including lazy chunks and audio, before serving them.
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } = require('node:fs');
+const { existsSync, mkdtempSync, readFileSync, readdirSync } = require('node:fs');
+const { rm } = require('node:fs/promises');
 const { createServer } = require('node:http');
 const { tmpdir } = require('node:os');
 const { extname, join } = require('node:path');
@@ -73,7 +74,8 @@ async function exercise() {
   await load('ca');
   await wait(() => find(prompt), 'Waiting worker');
   const previous = frame.contentDocument;
-  const pending = (await frame.contentWindow.navigator.serviceWorker.ready).waiting;
+  // Observe activation from the page that survives the reload.
+  const pending = registration.waiting;
   if (!pending) throw new Error('Missing pending worker');
   find('#update-now').click();
   await wait(() => pending.state === 'activated', 'Worker activation');
@@ -130,13 +132,14 @@ server.listen(0, '127.0.0.1', () => {
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + profile, 'http://127.0.0.1:' + server.address().port,
   ], { stdio: 'inherit', timeout: 45000 });
-  browser.on('close', () => {
+  browser.on('close', async () => {
     if (!passed) {
       console.error('Browser smoke failed in ' + mode + ' mode.');
       process.exitCode = 1;
     }
     server.close();
     server.closeAllConnections();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+    // Chrome helpers can finish writing after the main process exits.
+    await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
   });
 });
