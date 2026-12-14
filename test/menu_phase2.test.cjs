@@ -221,7 +221,7 @@ test('native menu Phase 2 persists locale, localizes About and shares modal boun
   const modal = menu.getFrame().modal;
   assert.deepEqual(
     { x: modal.x, y: modal.y, width: modal.width, height: modal.height },
-    { x: 80, y: 89, width: 272, height: 132 }
+    { x: 80, y: 108, width: 272, height: 94 }
   );
 });
 
@@ -355,6 +355,8 @@ test('native language switches in place, and one click on Quit offers Cancel', (
   assert.equal(commands.events.restarted, 0);
   click(menu.getFrame().navItems.find((item) => item.navId === 'quit'));
   const dialog = menu.getFrame().modal;
+  assert.equal(dialog.title, '退出游戏？');
+  assert.equal(dialog.items[0].label, '退出');
   assert.equal(dialog.items.find((item) => item.focused).modalAction, 'cancel');
   menu.handleKey('Enter', true, false);
   assert.equal(menu.getFrame().modal, null);

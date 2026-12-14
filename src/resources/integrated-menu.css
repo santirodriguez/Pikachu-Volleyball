@@ -502,7 +502,7 @@ html.integrated-menu-enabled #game-canvas-container {
 }
 
 .pv-menu-danger-action {
-  background: #8d2f2a;
+  background: #993b32;
 }
 
 .pv-menu-secondary-action {
@@ -634,10 +634,8 @@ html.integrated-menu-enabled #game-canvas-container {
   border: 3px solid #091824;
   padding: 1em;
   color: #102331;
-  background: #75c9ee;
-  box-shadow:
-    inset 0 0 0 2px rgba(230, 250, 255, 0.35),
-    6px 6px 0 #bd4338;
+  background: var(--pv-detail-bg, #caeffa);
+  box-shadow: 5px 5px 0 rgba(3, 13, 20, 0.7);
   gap: 0.6em;
   text-align: center;
 }
@@ -660,12 +658,14 @@ html.integrated-menu-enabled #game-canvas-container {
 }
 
 .pv-menu-modal-actions button:first-child {
-  background: #8d2f2a;
+  background: #993b32;
 }
 
 .pv-menu-modal-actions button:hover,
 .pv-menu-modal-actions button:focus-visible {
-  border-color: #f4d44d;
+  color: #162331;
+  background: #f7dc52;
+  border-color: #162331;
   outline: none;
   box-shadow: 3px 3px 0 #bd4338;
 }
@@ -823,7 +823,7 @@ html.integrated-menu-enabled #game-canvas-container {
 
 .pv-control-reset-actions button:last-child {
   color: #fff8d7;
-  background: #8d2f2a;
+  background: #993b32;
 }
 
 .pv-control-reset-actions button:hover,

@@ -123,3 +123,57 @@ test('reset discards pending taps and ignores repeat until a fresh press', () =>
     createFrameInputFromActionSnapshot()
   );
 });
+
+test('Enter selects the right player and short chords reach the actual spike and dive states', async () => {
+  const { createGameCore } = await import('../src/resources/js/shared_core.js');
+  const { getPlayerKeyboardConfig } = require('../src/resources/js/control_bindings.cjs');
+  const config = getPlayerKeyboardConfig({}, 2);
+  for (const code of ['Enter', 'NumpadEnter']) {
+    for (const [arrow, expected] of [['ArrowUp', 2], ['ArrowLeft', 3]]) {
+      const core = createGameCore();
+      const p2 = new InputActionState({
+        moveUp: config.up,
+        moveLeft: config.left,
+        powerHit: config.powerHit,
+      });
+      const states = [new InputActionState({}), p2];
+      const tick = () => inputFrameModule.stepWithActionStates(core, states);
+      for (let i = 0; i < 200 && core.getCurrentStateId() !== 'round'; i++) {
+        if (i % 25 === 0) {
+          p2.handleKeyDown(code);
+          p2.handleKeyUp(code);
+        }
+        tick();
+      }
+      assert.equal(core.getCurrentStateId(), 'round');
+      assert.equal(core.physics.player2.isComputer, false);
+      assert.equal(core.physics.player1.isComputer, true);
+      p2.handleKeyDown(arrow);
+      p2.handleKeyDown(code);
+      p2.handleKeyUp(arrow);
+      p2.handleKeyUp(code);
+      tick();
+      assert.equal(core.physics.player2.state, expected);
+      assert.deepEqual(createFrameInputFromActionSnapshot(p2.createSnapshot(true)),
+        createFrameInputFromActionSnapshot());
+    }
+  }
+});
+
+test('short hit combinations respect focus, menu boundaries and newer movement', () => {
+  const state = createState();
+  const chord = () => {
+    state.handleKeyDown('KeyZ');
+    state.handleKeyDown('KeyA');
+    state.handleKeyUp('KeyZ');
+    state.handleKeyUp('KeyA');
+  };
+  chord();
+  assert.equal(state.createSnapshot().down.moveLeft, false);
+  chord();
+  state.reset();
+  assert.equal(state.createSnapshot(true).down.moveLeft, false);
+  chord();
+  state.handleKeyDown('KeyD');
+  assert.equal(createFrameInputFromActionSnapshot(state.createSnapshot(true)).xDirection, 1);
+});

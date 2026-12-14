@@ -90,21 +90,21 @@ const TRIGGER_LAYOUT = Object.freeze({
 
 const MODAL_LAYOUT = Object.freeze({
   x: 80,
-  y: 89,
+  y: 108,
   width: 272,
-  height: 132,
+  height: 94,
 });
 
 const MODAL_ACCEPT_LAYOUT = Object.freeze({
   x: MODAL_LAYOUT.x + 26,
-  y: MODAL_LAYOUT.y + 99,
+  y: MODAL_LAYOUT.y + 59,
   width: 104,
   height: 22,
 });
 
 const MODAL_CANCEL_LAYOUT = Object.freeze({
   x: MODAL_LAYOUT.x + 142,
-  y: MODAL_LAYOUT.y + 99,
+  y: MODAL_LAYOUT.y + 59,
   width: 104,
   height: 22,
 });
@@ -223,7 +223,8 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
     modalReturnPanelIndex = panelIndex;
     modal = {
       context: 'standard',
-      title: strings().confirmation.title,
+      title: strings()[action.type].question,
+      accept: strings()[action.type].action,
       message,
       action,
       showActions: true,
@@ -653,7 +654,7 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
         nodeId: 9000,
         id: 'modal:accept',
         kind: 'modal',
-        label: copy.confirmation.accept,
+        label: modal.accept || copy.confirmation.accept,
         index: 0,
         layout: MODAL_ACCEPT_LAYOUT,
         focused: mode === 'modal' && modalFocusIndex === 0,
@@ -724,9 +725,9 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
             message: modal.message,
             showActions: modal.showActions,
             x: MODAL_LAYOUT.x,
-            y: MODAL_LAYOUT.y,
+            y: modal.showActions ? MODAL_LAYOUT.y : MODAL_LAYOUT.y + 15,
             width: MODAL_LAYOUT.width,
-            height: MODAL_LAYOUT.height,
+            height: modal.showActions ? MODAL_LAYOUT.height : MODAL_LAYOUT.height - 30,
             items: modalItems,
           }
         : null,

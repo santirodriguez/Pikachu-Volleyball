@@ -264,7 +264,7 @@ static bool outline_menu_rect(SDL_Renderer *renderer,
 static bool render_menu_text_box(NativeMenuRenderer *menu, SDL_Renderer *renderer,
                              const NativeMenuCanvas *canvas, const char *text,
                              float x, float y, int wrap_width,
-                             float logical_size, SDL_Color color, float box_height) {
+                             float logical_size, SDL_Color color, float box_height, bool center) {
   if (!text || text[0] == '\0') return true;
   TTF_Font *font = (TTF_Font *)menu->font;
   TTF_Font *fallback = (TTF_Font *)menu->fallback_font;
@@ -310,6 +310,9 @@ static bool render_menu_text_box(NativeMenuRenderer *menu, SDL_Renderer *rendere
     }
     destination.y += (available - destination.h) * 0.5f;
   }
+  if (center) {
+    destination.x += (physical_wrap - destination.w) * 0.5f;
+  }
   bool ok = SDL_RenderTexture(renderer, texture, NULL, &destination);
   SDL_DestroyTexture(texture);
   SDL_DestroySurface(surface);
@@ -321,7 +324,7 @@ static bool render_menu_text(NativeMenuRenderer *menu, SDL_Renderer *renderer,
                              float x, float y, int wrap_width,
                              float logical_size, SDL_Color color) {
   return render_menu_text_box(menu, renderer, canvas, text, x, y, wrap_width,
-                              logical_size, color, 0);
+                              logical_size, color, 0, false);
 }
 
 static bool render_logical_centered_text(NativeMenuRenderer *menu,
@@ -442,7 +445,7 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
   }
   if (is_modal && !focused) {
     if (strcmp(id, "modal:accept") == 0) {
-      fill = palette->accent_red;
+      fill = (SDL_Color){153, 59, 50, 255};
       text_color = palette->cream;
     } else {
       fill = palette->cream;
@@ -492,12 +495,12 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
   if (ok) {
     SDL_Color final_text = disabled ? palette->detail_muted : text_color;
     float key_width = secondary_label[0] != '\0' ? (is_locale ? 22.0f : is_control ? 48.0f : 72.0f) : 0.0f;
-    float label_width = (float)width - key_width - 14.0f;
+    float label_width = (float)width - key_width - (is_modal ? 12.0f : 14.0f);
     if (label_width < 28.0f) label_width = (float)width - 12.0f;
     ok = render_menu_text_box(menu, renderer, canvas, primary_label,
                               x + (is_locale ? 35 : is_nav ? 15 : 6), y + 1,
                               (int)label_width - (is_locale ? 29 : is_nav ? 7 : 0),
-                              font_size, final_text, height - 2);
+                              font_size, final_text, height - 2, is_modal);
     if (ok && secondary_label[0] != '\0') {
       float key_x = (float)x + (float)width - key_width - 4.0f;
       float key_y = (float)y + 2.0f;
@@ -510,7 +513,7 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
            render_menu_text_box(menu, renderer, canvas, secondary_label,
                                 key_x + 3, key_y + 1, (int)key_width - 6,
                                 font_size - 0.4f, palette->detail_text,
-                                key_height - 2);
+                                key_height - 2, true);
     }
   }
 
@@ -600,25 +603,16 @@ static bool render_modal(NativeMenuRenderer *menu, SDL_Renderer *renderer,
   bool ok =
       set_draw_color(renderer, palette->modal_dim) &&
       SDL_RenderFillRect(renderer, &full) &&
-      fill_menu_rect(renderer, canvas, (float)x + 4.0f, (float)y + 4.0f,
-                     (float)width, (float)height, palette->focus_shadow) &&
-      fill_menu_rect(renderer, canvas, (float)x, (float)y, (float)width,
-                     (float)height, palette->modal_panel) &&
-      outline_menu_rect(renderer, canvas, (float)x, (float)y, (float)width,
-                        (float)height, 2.0f, palette->shell_border) &&
-      outline_menu_rect(renderer, canvas, (float)x + 3.0f, (float)y + 3.0f,
-                        (float)width - 6.0f, (float)height - 6.0f, 1.0f,
-                        palette->cream) &&
-      fill_menu_rect(renderer, canvas, (float)x + 15.0f, (float)y + 12.0f,
-                     22.0f, 12.0f, palette->accent_red) &&
-      render_menu_text(menu, renderer, canvas, "!", (float)x + 23.0f,
-                       (float)y + 11.0f, 0, 6.4f, palette->cream) &&
-      render_menu_text(menu, renderer, canvas, modal_title,
-                       (float)x + 44.0f, (float)y + 10.0f,
-                       (int)width - 62, 8.2f, palette->modal_text) &&
-      render_menu_text(menu, renderer, canvas, modal_message,
-                       (float)x + 15.0f, (float)y + 29.0f,
-                       (int)width - 30, 6.1f, palette->modal_text) &&
+      fill_menu_rect(renderer, canvas, x + 3, y + 3, width, height,
+                     palette->shell_shadow) &&
+      fill_menu_rect(renderer, canvas, x, y, width, height, palette->modal_panel) &&
+      outline_menu_rect(renderer, canvas, x, y, width, height, 2, palette->shell_border) &&
+      render_menu_text_box(menu, renderer, canvas, modal_title,
+                           x + 14, y + 10, (int)width - 28, 10,
+                           palette->modal_text, 15, true) &&
+      render_menu_text_box(menu, renderer, canvas, modal_message,
+                           x + 14, y + 26, (int)width - 28, 6.7f,
+                           palette->modal_text, 24, true) &&
       render_item_array(menu, renderer, canvas, context, items, palette);
 
   free(modal_title);

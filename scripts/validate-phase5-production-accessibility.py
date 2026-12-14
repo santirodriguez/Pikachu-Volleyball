@@ -135,14 +135,14 @@ def main():
     focus(restart_now)
     click(restart_now)
 
-    dialog = require_single("Are you sure?")
+    dialog = require_single("Restart the match?")
     assert_role(dialog, "dialog")
     if hasattr(pyatspi, "STATE_MODAL") and not has_state(dialog, pyatspi.STATE_MODAL):
         raise AssertionError("Native restart confirmation is not exposed as modal")
     cancel = require_single("Cancel")
     focus(cancel)
     click(cancel)
-    wait_for(lambda: not find_exact("Are you sure?"), "restart dialog to close")
+    wait_for(lambda: not find_exact("Restart the match?"), "restart dialog to close")
 
     match = require_single("Match Settings")
     focus(match)
@@ -156,8 +156,8 @@ def main():
     quit_node = require_single("Quit")
     focus(quit_node)
     click(quit_node)
-    require_single("Are you sure?")
-    confirm = require_single("Confirm")
+    require_single("Quit the game?")
+    confirm = require_single("Quit")
     focus(confirm)
     click(confirm)
 

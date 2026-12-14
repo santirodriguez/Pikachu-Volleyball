@@ -45,10 +45,10 @@ function createFrameInputFromActionSnapshot(snapshot = {}) {
 // A skipped slow-motion tick must not consume either player's pending hit.
 function stepWithActionStates(core, actionStates) {
   if (!core.beginFrame()) return core.finish();
-  const players = actionStates.map((state) =>
-    createFrameInputFromActionSnapshot(state.createSnapshot())
-  );
   const stateId = core.getCurrentStateId();
+  const players = actionStates.map((state) =>
+    createFrameInputFromActionSnapshot(state.createSnapshot(stateId === GAME_STATE_IDS.ROUND))
+  );
   if (players[0].practiceReset === 1 && stateId === GAME_STATE_IDS.ROUND) {
     core.requestPracticeReset();
   }

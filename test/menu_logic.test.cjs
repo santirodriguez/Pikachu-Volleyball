@@ -21,11 +21,12 @@ test('wraps menu indexes in both directions', () => {
 });
 
 test('accepts every approved menu confirmation key', () => {
-  for (const code of ['Enter', 'KeyZ', 'ShiftLeft', 'ControlLeft']) {
+  for (const code of ['Enter', 'NumpadEnter', 'KeyZ', 'ShiftLeft', 'ControlLeft']) {
     assert.equal(isMenuConfirmKey(code), true);
   }
   assert.deepEqual(MENU_CONFIRM_KEYS, [
     'Enter',
+    'NumpadEnter',
     'KeyZ',
     'ShiftLeft',
     'ControlLeft',

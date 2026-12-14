@@ -80,12 +80,21 @@ const DISCRETE_ACTIONS = new Set([
   INPUT_ACTIONS.PRACTICE_RESET,
 ]);
 
+const DIRECTIONS = [
+  INPUT_ACTIONS.MOVE_LEFT,
+  INPUT_ACTIONS.MOVE_RIGHT,
+  INPUT_ACTIONS.MOVE_UP,
+  INPUT_ACTIONS.MOVE_DOWN,
+  INPUT_ACTIONS.MOVE_DOWN_RIGHT,
+];
+
 class InputActionState {
   constructor(bindings) {
     this.bindings = normalizeBindings(bindings);
     this.boundCodes = new Set(Object.values(this.bindings).flat());
     this.downCodes = new Set();
     this.pendingPresses = new Set();
+    this.hitDirections = null;
     this.previousActionDown = new Map(
       Object.keys(this.bindings).map((action) => [action, false])
     );
@@ -102,6 +111,12 @@ class InputActionState {
       if (!this.isActionDown(action)) this.pendingPresses.add(action);
     }
     this.downCodes.add(code);
+    if (this.pendingPresses.has(INPUT_ACTIONS.POWER_HIT) &&
+        this.isActionDown(INPUT_ACTIONS.POWER_HIT)) {
+      // A complete jump/hit or dive chord can fit between two simulation ticks.
+      // Keep only directions that actually overlapped the pending hit.
+      this.hitDirections = DIRECTIONS.filter((action) => this.isActionDown(action));
+    }
     return true;
   }
 
@@ -116,7 +131,7 @@ class InputActionState {
     return codes.some((code) => this.downCodes.has(code));
   }
 
-  createSnapshot() {
+  createSnapshot(inRound = false) {
     const down = {};
     const pressed = {};
     for (const action of Object.keys(this.bindings)) {
@@ -127,12 +142,18 @@ class InputActionState {
         : isDown && !this.previousActionDown.get(action);
       this.previousActionDown.set(action, isDown);
     }
+    // Live movement takes precedence. Never replay a released arrow in a menu.
+    if (inRound && this.hitDirections && !DIRECTIONS.some((action) => down[action])) {
+      for (const action of this.hitDirections) down[action] = true;
+    }
+    this.hitDirections = null;
     this.pendingPresses.clear();
     return { down, pressed };
   }
 
   reset() {
     this.downCodes.clear();
+    this.hitDirections = null;
     this.pendingPresses.clear();
     for (const action of Object.keys(this.bindings)) {
       this.previousActionDown.set(action, false);

@@ -79,6 +79,10 @@ These are the defaults. Player controls can be changed from the in-game **Contro
 | Pause menu | `P` | `P` |
 | Practice ball reset | `B` | `B` |
 
+In a solo match, select the game with Enter to play on the right (P2)
+or Z to play on the left (P1). Jump and press Power Hit to spike, or
+combine a horizontal direction with Power Hit on the ground to dive.
+
 The keypad Enter key also works for Player 2 unless you assign it elsewhere
 or replace Enter. You can restore either player's defaults in Controls.
 Music pauses with the match. On Linux, changing the menu language keeps

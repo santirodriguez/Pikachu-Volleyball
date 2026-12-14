@@ -109,7 +109,6 @@ export function setUpIntegratedMenu(commands) {
       hidden
     >
       <div class="pv-menu-modal-card">
-        <span class="pv-menu-kicker pv-menu-kicker-danger">!</span>
         <h3 id="pv-menu-modal-title">${strings.confirmation.title}</h3>
         <p id="pv-menu-modal-message"></p>
         <div id="pv-menu-modal-actions" class="pv-menu-modal-actions">
@@ -271,7 +270,7 @@ export function setUpIntegratedMenu(commands) {
 
     detail.querySelector('[data-command="restart"]')?.addEventListener('click', () => {
       if (interactionBlocked()) return;
-      showConfirmation(strings.restart.warning, () => {
+      showConfirmation(strings.restart, () => {
         commands.restartMatch();
         closeMenu(false);
       });
@@ -328,14 +327,14 @@ export function setUpIntegratedMenu(commands) {
       return;
     }
     if (id === 'restart') {
-      showConfirmation(strings.restart.warning, () => {
+      showConfirmation(strings.restart, () => {
         commands.restartMatch();
         closeMenu(false);
       });
       return;
     }
     if (id === 'quit') {
-      showConfirmation(strings.quit.warning, async () => {
+      showConfirmation(strings.quit, async () => {
         const didQuit = await commands.quit();
         if (!didQuit) {
           closeConfirmation();
@@ -398,7 +397,7 @@ export function setUpIntegratedMenu(commands) {
     }
     const apply = () => commands.changeLanguage(nextLocale);
     if (commands.isMatchInProgress()) {
-      showConfirmation(strings.language.restartWarning, apply);
+      showConfirmation({ warning: strings.language.restartWarning }, apply);
     } else {
       apply();
     }
@@ -560,7 +559,8 @@ export function setUpIntegratedMenu(commands) {
     if (modalActions !== null) modalActions.hidden = !visible;
   }
 
-  function showModal(title, message, showActions = true) {
+  function showModal(title, message, showActions = true, accept = strings.confirmation.accept) {
+    overlay.querySelector('[data-modal-action="accept"]').textContent = accept;
     if (modalTitle !== null) modalTitle.textContent = title;
     setModalMessage(message);
     setModalActionsVisible(showActions);
@@ -568,7 +568,7 @@ export function setUpIntegratedMenu(commands) {
     setModalBackgroundInert(true);
   }
 
-  function showConfirmation(message, callback) {
+  function showConfirmation(section, callback) {
     modalReturn = {
       mode,
       selectedNavIndex,
@@ -578,7 +578,7 @@ export function setUpIntegratedMenu(commands) {
     pendingConfirmation = callback;
     modalContext = 'standard';
     mode = 'modal';
-    showModal(strings.confirmation.title, message, true);
+    showModal(section.question || strings.confirmation.title, section.warning, true, section.action);
     overlay.querySelector('[data-modal-action="cancel"]')?.focus();
     confirmationSound();
   }

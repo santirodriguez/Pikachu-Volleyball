@@ -58,8 +58,9 @@ export class PikachuVolleyball {
 
   gameLoop() {
     if (!this.core.beginFrame()) return;
-    this.keyboardArray[0].getInput();
-    this.keyboardArray[1].getInput();
+    const inRound = this.core.getCurrentStateId() === GAME_STATE_IDS.ROUND;
+    this.keyboardArray[0].getInput(inRound);
+    this.keyboardArray[1].getInput(inRound);
     if (
       this.keyboardArray[0].practiceReset === 1 &&
       this.core.getCurrentStateId() === GAME_STATE_IDS.ROUND

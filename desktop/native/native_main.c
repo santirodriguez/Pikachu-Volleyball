@@ -1072,6 +1072,7 @@ static bool validate_scancode_mapping(void) {
   static const struct MappingCase cases[] = {
       {SDL_SCANCODE_RETURN, "Enter"},
       {SDL_SCANCODE_RETURN2, "Enter"},
+      {SDL_SCANCODE_KP_ENTER, "NumpadEnter"},
       {SDL_SCANCODE_F13, "F13"},
       {SDL_SCANCODE_F24, "F24"},
       {SDL_SCANCODE_NONUSBACKSLASH, "IntlBackslash"},

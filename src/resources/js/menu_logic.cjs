@@ -12,6 +12,7 @@ const LANGUAGES = Object.freeze([
 const SUPPORTED_LOCALES = Object.freeze(LANGUAGES.map(({ locale }) => locale));
 const MENU_CONFIRM_KEYS = Object.freeze([
   'Enter',
+  'NumpadEnter',
   'KeyZ',
   'ShiftLeft',
   'ControlLeft',
