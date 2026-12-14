@@ -216,3 +216,50 @@ test('core preserves quick rematch, practice reset, pause and restart commands',
     ['game.visible', false],
   ]);
 });
+
+test('native sampling keeps both short hits through skipped ticks at every speed', () => {
+  const { InputActionState } = require('../src/resources/js/input_actions.cjs');
+  const { stepWithActionStates } = require('../src/resources/js/input_frame.cjs');
+  for (const fps of [20, 25, 30]) {
+    const core = createCore();
+    core.normalFPS = fps;
+    core.transitionTo(GAME_STATE_IDS.ROUND);
+    core.slowMotionFramesLeft = 1;
+    const actionStates = ['KeyQ', 'ControlLeft'].map((key) => {
+      const state = new InputActionState({ powerHit: key });
+      state.handleKeyDown(key);
+      state.handleKeyUp(key);
+      return state;
+    });
+    const hits = () =>
+      stepWithActionStates(core, actionStates).snapshot.lastFrameInputs.map(
+        (player) => player.powerHit
+      );
+    for (let i = 1; i < fps / 5; i++) assert.deepEqual(hits(), [0, 0]);
+    assert.deepEqual(hits(), [1, 1]);
+    assert.deepEqual(hits(), [0, 0]);
+  }
+});
+
+test('P2 can start from the intro or title animation without overriding the two-player menu', () => {
+  for (const state of [GAME_STATE_IDS.INTRO, GAME_STATE_IDS.MENU]) {
+    for (const yDirection of [0, 1]) {
+      const core = createCore();
+      core.transitionTo(state);
+      core.frameCounter = 42;
+      core.step({ player2: { powerHit: 1, yDirection } });
+      assert.equal(core.getCurrentStateId(), GAME_STATE_IDS.START_OF_NEW_GAME);
+      assert.equal(core.physics.player1.isComputer, yDirection === 0);
+      assert.equal(core.physics.player2.isComputer, false);
+      assert.equal(core.frameCounter, 0);
+    }
+  }
+  const core = createCore();
+  core.transitionTo(GAME_STATE_IDS.MENU);
+  core.frameCounter = 71;
+  core.step({ player2: { yDirection: 1 } });
+  core.step({ player2: { powerHit: 1 } });
+  assert.equal(core.getCurrentStateId(), GAME_STATE_IDS.AFTER_MENU_SELECTION);
+  assert.equal(core.physics.player1.isComputer, false);
+  assert.equal(core.physics.player2.isComputer, false);
+});

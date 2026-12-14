@@ -1,11 +1,21 @@
 'use strict';
 
-const SUPPORTED_LOCALES = Object.freeze(['en', 'es-ar', 'ca', 'ko', 'zh']);
+// Order matches the six tiles in language-flags.png.
+const LANGUAGES = Object.freeze([
+  { locale: 'en', label: 'English' },
+  { locale: 'es-ar', label: 'Español' },
+  { locale: 'ca', label: 'Català' },
+  { locale: 'ko', label: '한국어' },
+  { locale: 'ja', label: '日本語' },
+  { locale: 'zh', label: '中文' },
+].map(Object.freeze));
+const SUPPORTED_LOCALES = Object.freeze(LANGUAGES.map(({ locale }) => locale));
 const MENU_CONFIRM_KEYS = Object.freeze([
   'Enter',
+  'NumpadEnter',
   'KeyZ',
   'ShiftLeft',
-  'ControlLeft',
+  'ControlRight',
 ]);
 
 function wrapIndex(index, length) {
@@ -32,6 +42,7 @@ function normalizeLocale(locale) {
   if (normalized.startsWith('es')) return 'es-ar';
   if (normalized.startsWith('ca')) return 'ca';
   if (normalized.startsWith('ko')) return 'ko';
+  if (normalized.startsWith('ja')) return 'ja';
   if (normalized.startsWith('zh')) return 'zh';
   return 'en';
 }
@@ -64,6 +75,7 @@ function buildLocaleUrl(currentUrl, locale, desktopMode = false) {
 }
 
 module.exports = {
+  LANGUAGES,
   SUPPORTED_LOCALES,
   MENU_CONFIRM_KEYS,
   wrapIndex,

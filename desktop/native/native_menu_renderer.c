@@ -124,6 +124,7 @@ static const char *locale_language_tag(const char *locale) {
   if (strcmp(locale, "es-ar") == 0) return "es-AR";
   if (strcmp(locale, "ca") == 0) return "ca";
   if (strcmp(locale, "ko") == 0) return "ko";
+  if (strcmp(locale, "ja") == 0) return "ja";
   if (strcmp(locale, "zh") == 0) return "zh";
   return "en";
 }
@@ -260,10 +261,10 @@ static bool outline_menu_rect(SDL_Renderer *renderer,
                         height, color);
 }
 
-static bool render_menu_text(NativeMenuRenderer *menu, SDL_Renderer *renderer,
+static bool render_menu_text_box(NativeMenuRenderer *menu, SDL_Renderer *renderer,
                              const NativeMenuCanvas *canvas, const char *text,
                              float x, float y, int wrap_width,
-                             float logical_size, SDL_Color color) {
+                             float logical_size, SDL_Color color, float box_height, bool center) {
   if (!text || text[0] == '\0') return true;
   TTF_Font *font = (TTF_Font *)menu->font;
   TTF_Font *fallback = (TTF_Font *)menu->fallback_font;
@@ -300,10 +301,30 @@ static bool render_menu_text(NativeMenuRenderer *menu, SDL_Renderer *renderer,
       (float)surface->w,
       (float)surface->h,
   };
+  // Center the actual wrapped lines. A long binding must stay inside its key.
+  if (box_height > 0) {
+    float available = box_height * canvas->scale_y;
+    if (destination.h > available) {
+      destination.w *= available / destination.h;
+      destination.h = available;
+    }
+    destination.y += (available - destination.h) * 0.5f;
+  }
+  if (center) {
+    destination.x += (physical_wrap - destination.w) * 0.5f;
+  }
   bool ok = SDL_RenderTexture(renderer, texture, NULL, &destination);
   SDL_DestroyTexture(texture);
   SDL_DestroySurface(surface);
   return ok;
+}
+
+static bool render_menu_text(NativeMenuRenderer *menu, SDL_Renderer *renderer,
+                             const NativeMenuCanvas *canvas, const char *text,
+                             float x, float y, int wrap_width,
+                             float logical_size, SDL_Color color) {
+  return render_menu_text_box(menu, renderer, canvas, text, x, y, wrap_width,
+                              logical_size, color, 0, false);
 }
 
 static bool render_logical_centered_text(NativeMenuRenderer *menu,
@@ -392,6 +413,7 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
   }
 
   const char *primary_label = display_label[0] != '\0' ? display_label : label;
+  bool is_locale = strcmp(kind, "locale") == 0;
   bool is_nav = strcmp(kind, "nav") == 0;
   bool is_modal = strcmp(kind, "modal") == 0;
   bool is_control = strcmp(kind, "control") == 0;
@@ -408,18 +430,22 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
   if (is_trigger) fill.a = 160;
   float font_size =
       is_trigger ? 5.8f
-                 : (is_nav ? 6.8f
+                 : (is_nav ? 8.1f
                            : (is_modal ? 6.7f
                                        : (is_control ? 6.0f : 6.3f)));
 
-  if (is_nav && selected && !focused) border = palette->accent_yellow;
+
   if (hovered && !focused) {
     border = palette->accent_cyan;
     if (is_trigger) fill = palette->shell;
+    if (is_nav) {
+      fill = palette->item_fill;
+      text_color = palette->item_text;
+    }
   }
   if (is_modal && !focused) {
     if (strcmp(id, "modal:accept") == 0) {
-      fill = palette->accent_red;
+      fill = (SDL_Color){153, 59, 50, 255};
       text_color = palette->cream;
     } else {
       fill = palette->cream;
@@ -436,51 +462,58 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
     return false;
   }
 
-  if (focused) {
-    if (!fill_menu_rect(renderer, canvas, (float)x + 2.5f, (float)y + 2.5f,
-                        (float)width, (float)height, palette->focus_shadow)) {
-      free(label); free(kind); free(id); free(display_label);
-      free(secondary_label); free(group_label);
-      return false;
-    }
+  bool highlight = focused || (is_nav && selected);
+  bool ok = true;
+  if (highlight) {
+    ok = fill_menu_rect(renderer, canvas, x + 2, y + 2, width, height,
+                        palette->focus_shadow);
     fill = palette->focus_fill;
-    border = palette->cream;
+    border = palette->focus_text;
     text_color = palette->focus_text;
   }
-
-  bool ok = fill_menu_rect(renderer, canvas, (float)x, (float)y,
-                           (float)width, (float)height, fill) &&
-            outline_menu_rect(renderer, canvas, (float)x, (float)y,
-                              (float)width, (float)height, 1.0f, border);
-
+  if (ok && (!is_nav || highlight || hovered)) {
+    ok = fill_menu_rect(renderer, canvas, x, y, width, height, fill);
+    if (ok && (!is_nav || focused))
+      ok = outline_menu_rect(renderer, canvas, x, y, width, height, 1, border);
+  }
   if (ok && is_nav && selected) {
-    ok = fill_menu_rect(renderer, canvas, (float)x, (float)y, 3.0f,
-                        (float)height, palette->accent_red);
+    float mid = y + height / 2.0f;
+    for (int step = 0; ok && step < 4; ++step) {
+      ok = fill_menu_rect(renderer, canvas, x + 6 + step, mid - 4 + step,
+                          1, 8 - 2 * step, text_color);
+    }
   }
 
+  if (ok && is_locale && menu->flags) {
+    double tile;
+    if (get_double(context, item, "flagIndex", &tile) && tile >= 0 && tile < 6) {
+      SDL_FRect src = {108.0f * (float)tile, 0, 108, 72};
+      SDL_FRect dest = menu_rect(canvas, x + 7, y + (height - 14) / 2, 21, 14);
+      ok = SDL_RenderTexture(renderer, menu->flags, &src, &dest);
+    }
+  }
   if (ok) {
     SDL_Color final_text = disabled ? palette->detail_muted : text_color;
-    float key_width = secondary_label[0] != '\0' ? (is_control ? 44.0f : 72.0f) : 0.0f;
-    float label_width = (float)width - key_width - 14.0f;
+    float key_width = secondary_label[0] != '\0' ? (is_locale ? 22.0f : is_control ? 48.0f : 72.0f) : 0.0f;
+    float label_width = (float)width - key_width - (is_modal ? 12.0f : 14.0f);
     if (label_width < 28.0f) label_width = (float)width - 12.0f;
-    float text_y = (float)y + ((float)height - font_size * 1.18f) / 2.0f;
-    if (text_y < (float)y + 1.0f) text_y = (float)y + 1.0f;
-    ok = render_menu_text(menu, renderer, canvas, primary_label,
-                          (float)x + 6.0f, text_y, (int)label_width,
-                          font_size, final_text);
+    ok = render_menu_text_box(menu, renderer, canvas, primary_label,
+                              x + (is_locale ? 35 : is_nav ? 15 : 6), y + 1,
+                              (int)label_width - (is_locale ? 29 : is_nav ? 7 : 0),
+                              font_size, final_text, height - 2, is_modal);
     if (ok && secondary_label[0] != '\0') {
       float key_x = (float)x + (float)width - key_width - 4.0f;
-      float key_y = (float)y + 3.0f;
-      float key_height = (float)height - 6.0f;
-      SDL_Color key_fill = focused ? palette->accent_cyan : palette->cream;
+      float key_y = (float)y + 2.0f;
+      float key_height = (float)height - 4.0f;
+      SDL_Color key_fill = palette->cream;
       ok = fill_menu_rect(renderer, canvas, key_x, key_y, key_width,
                           key_height, key_fill) &&
            outline_menu_rect(renderer, canvas, key_x, key_y, key_width,
                              key_height, 1.0f, palette->shell_border) &&
-           render_menu_text(menu, renderer, canvas, secondary_label,
-                            key_x + 4.0f, key_y + 1.0f,
-                            (int)key_width - 8, font_size - 0.4f,
-                            palette->detail_text);
+           render_menu_text_box(menu, renderer, canvas, secondary_label,
+                                key_x + 3, key_y + 1, (int)key_width - 6,
+                                font_size - 0.4f, palette->detail_text,
+                                key_height - 2, true);
     }
   }
 
@@ -515,40 +548,32 @@ static bool render_menu_chrome(NativeMenuRenderer *menu,
                                const char *panel_kicker,
                                const char *panel_title,
                                const char *panel_body,
-                               const char *panel_poster,
+                               bool resume,
                                const char *panel_help,
                                const char *status,
                                const char *navigation_hint) {
   SDL_FRect full = canvas->presentation;
   if (!set_draw_color(renderer, palette->dim) || !SDL_RenderFillRect(renderer, &full)) return false;
-  if (!fill_menu_rect(renderer, canvas, 9, 11, 416, 286, palette->shell_shadow) ||
-      !fill_menu_rect(renderer, canvas, 6, 8, 416, 286, palette->shell) ||
-      !outline_menu_rect(renderer, canvas, 6, 8, 416, 286, 2.0f, palette->shell_border) ||
-      !outline_menu_rect(renderer, canvas, 9, 11, 410, 280, 1.0f, palette->shell_inner) ||
-      !fill_menu_rect(renderer, canvas, 10, 12, 138, 266, palette->nav_panel) ||
+  if (!fill_menu_rect(renderer, canvas, 13, 15, 412, 282, palette->shell_shadow) ||
+      !fill_menu_rect(renderer, canvas, 10, 12, 140, 266, palette->nav_panel) ||
       !fill_menu_rect(renderer, canvas, 150, 12, 272, 266, palette->detail_panel) ||
-      !outline_menu_rect(renderer, canvas, 150, 12, 272, 266, 2.0f, palette->shell_border)) return false;
-  if (!fill_menu_rect(renderer, canvas, 154, 17, 4, 22, palette->accent_red) ||
-      !fill_menu_rect(renderer, canvas, 10, 278, 196, 4, palette->accent_yellow) ||
-      !fill_menu_rect(renderer, canvas, 206, 278, 10, 4, palette->cream) ||
-      !fill_menu_rect(renderer, canvas, 216, 278, 206, 4, palette->accent_red) ||
-      !fill_menu_rect(renderer, canvas, 10, 282, 412, 12, palette->footer)) return false;
+      !fill_menu_rect(renderer, canvas, 10, 278, 412, 16, palette->footer) ||
+      !outline_menu_rect(renderer, canvas, 8, 10, 416, 286, 2, palette->shell_border) ||
+      !fill_menu_rect(renderer, canvas, 20, 58, 20, 2, palette->accent_red)) return false;
 
-  if (!render_menu_text(menu, renderer, canvas, product_name, 18, 17, 120, 5.1f, palette->accent_cyan) ||
-      !render_menu_text(menu, renderer, canvas, title, 18, 42, 120, 7.6f, palette->nav_text) ||
-      !render_menu_text(menu, renderer, canvas, panel_kicker, 164, 18, 242, 5.0f, palette->accent_red) ||
-      !render_menu_text(menu, renderer, canvas, panel_title, 164, 29, 242, 8.0f, palette->detail_text) ||
-      !render_menu_text(menu, renderer, canvas, panel_body, 164, 48, 242, 5.7f, palette->detail_muted) ||
-      !render_menu_text(menu, renderer, canvas, status, 18, 284, 232, 5.0f, palette->accent_yellow) ||
-      !render_menu_text(menu, renderer, canvas, navigation_hint, 260, 284, 150, 4.8f, palette->cream)) return false;
+  if (!render_menu_text(menu, renderer, canvas, product_name, 20, 20, 124, 6, palette->nav_text) ||
+      !render_menu_text(menu, renderer, canvas, title, 18, 32, 124, 15, palette->nav_text) ||
+      !render_menu_text(menu, renderer, canvas, panel_kicker, 164, resume ? 32 : 18, 242, 6, palette->detail_text) ||
+      !render_menu_text(menu, renderer, canvas, panel_title, 164, resume ? 46 : 29, 242, resume ? 17 : 8, palette->detail_text) ||
+      !render_menu_text(menu, renderer, canvas, panel_body, 164, resume ? 78 : 48, 242, resume ? 8 : 5.7f, palette->detail_text) ||
+      !render_menu_text(menu, renderer, canvas, panel_help, 164, 108, 242, 7, palette->detail_text) ||
+      !render_menu_text(menu, renderer, canvas, status, 18, 282, 232, 5.5f, palette->accent_yellow) ||
+      !render_menu_text(menu, renderer, canvas, navigation_hint, 256, 282, 160, 5.5f, palette->cream)) return false;
 
-  if (panel_poster[0] != '\0') {
-    if (!fill_menu_rect(renderer, canvas, 164, 96, 244, 42, palette->accent_yellow) ||
-        !outline_menu_rect(renderer, canvas, 164, 96, 244, 42, 1.0f, palette->shell_border) ||
-        !render_menu_text(menu, renderer, canvas, panel_poster, 176, 106, 220, 7.0f, palette->detail_text)) return false;
+  if (resume && menu->sunset) {
+    SDL_FRect beach = menu_rect(canvas, 150, 166, 272, 112);
+    return SDL_RenderTexture(renderer, menu->sunset, NULL, &beach);
   }
-  if (panel_help[0] != '\0' &&
-      !render_menu_text(menu, renderer, canvas, panel_help, 170, 148, 232, 5.8f, palette->detail_text)) return false;
   return true;
 }
 
@@ -578,25 +603,16 @@ static bool render_modal(NativeMenuRenderer *menu, SDL_Renderer *renderer,
   bool ok =
       set_draw_color(renderer, palette->modal_dim) &&
       SDL_RenderFillRect(renderer, &full) &&
-      fill_menu_rect(renderer, canvas, (float)x + 4.0f, (float)y + 4.0f,
-                     (float)width, (float)height, palette->focus_shadow) &&
-      fill_menu_rect(renderer, canvas, (float)x, (float)y, (float)width,
-                     (float)height, palette->modal_panel) &&
-      outline_menu_rect(renderer, canvas, (float)x, (float)y, (float)width,
-                        (float)height, 2.0f, palette->shell_border) &&
-      outline_menu_rect(renderer, canvas, (float)x + 3.0f, (float)y + 3.0f,
-                        (float)width - 6.0f, (float)height - 6.0f, 1.0f,
-                        palette->cream) &&
-      fill_menu_rect(renderer, canvas, (float)x + 15.0f, (float)y + 12.0f,
-                     22.0f, 12.0f, palette->accent_red) &&
-      render_menu_text(menu, renderer, canvas, "!", (float)x + 23.0f,
-                       (float)y + 11.0f, 0, 6.4f, palette->cream) &&
-      render_menu_text(menu, renderer, canvas, modal_title,
-                       (float)x + 44.0f, (float)y + 10.0f,
-                       (int)width - 62, 8.2f, palette->modal_text) &&
-      render_menu_text(menu, renderer, canvas, modal_message,
-                       (float)x + 15.0f, (float)y + 29.0f,
-                       (int)width - 30, 6.1f, palette->modal_text) &&
+      fill_menu_rect(renderer, canvas, x + 3, y + 3, width, height,
+                     palette->shell_shadow) &&
+      fill_menu_rect(renderer, canvas, x, y, width, height, palette->modal_panel) &&
+      outline_menu_rect(renderer, canvas, x, y, width, height, 2, palette->shell_border) &&
+      render_menu_text_box(menu, renderer, canvas, modal_title,
+                           x + 14, y + 10, (int)width - 28, 10,
+                           palette->modal_text, 15, true) &&
+      render_menu_text_box(menu, renderer, canvas, modal_message,
+                           x + 14, y + 26, (int)width - 28, 6.7f,
+                           palette->modal_text, 24, true) &&
       render_item_array(menu, renderer, canvas, context, items, palette);
 
   free(modal_title);
@@ -654,6 +670,10 @@ void native_menu_renderer_destroy(NativeMenuRenderer *menu) {
   if (!menu || !menu->initialized) return;
   TTF_Font *font = (TTF_Font *)menu->font;
   TTF_Font *fallback = (TTF_Font *)menu->fallback_font;
+  if (menu->sunset) SDL_DestroyTexture(menu->sunset);
+  menu->sunset = NULL;
+  if (menu->flags) SDL_DestroyTexture(menu->flags);
+  menu->flags = NULL;
   if (font) TTF_ClearFallbackFonts(font);
   if (fallback) TTF_CloseFont(fallback);
   if (font) TTF_CloseFont(font);
@@ -755,19 +775,19 @@ bool native_menu_renderer_render(NativeMenuRenderer *menu,
     char *panel_kicker = get_string(context, frame, "panelKicker");
     char *panel_title = get_string(context, frame, "panelTitle");
     char *panel_body = get_string(context, frame, "panelBody");
-    char *panel_poster = get_string(context, frame, "panelPoster");
+    bool resume = false;
     char *panel_help = get_string(context, frame, "panelHelp");
-    char *status = get_string(context, frame, "status");
+    char *status = get_string(context, frame, "visibleStatus");
     char *navigation_hint = get_string(context, frame, "navigationHint");
 
     if (!product_name || !title || !panel_kicker || !panel_title ||
-        !panel_body || !panel_poster || !panel_help || !status ||
+        !panel_body || !get_bool(context, frame, "showSunset", &resume) || !panel_help || !status ||
         !navigation_hint) {
       ok = false;
     } else {
       ok = render_menu_chrome(
           menu, renderer, &canvas, &palette, product_name, title, panel_kicker,
-          panel_title, panel_body, panel_poster, panel_help, status,
+          panel_title, panel_body, resume, panel_help, status,
           navigation_hint);
     }
 
@@ -794,7 +814,6 @@ bool native_menu_renderer_render(NativeMenuRenderer *menu,
     free(panel_kicker);
     free(panel_title);
     free(panel_body);
-    free(panel_poster);
     free(panel_help);
     free(status);
     free(navigation_hint);

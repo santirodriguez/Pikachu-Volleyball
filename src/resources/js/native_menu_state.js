@@ -27,13 +27,7 @@ const NAV_IDS = Object.freeze([
   'quit',
 ]);
 
-const LANGUAGES = Object.freeze([
-  Object.freeze({ locale: 'en', label: 'English' }),
-  Object.freeze({ locale: 'es-ar', label: 'Español' }),
-  Object.freeze({ locale: 'ca', label: 'Català' }),
-  Object.freeze({ locale: 'ko', label: '한국어' }),
-  Object.freeze({ locale: 'zh', label: '中文' }),
-]);
+const { LANGUAGES } = menuLogicModule;
 
 const ABOUT_LINKS = Object.freeze([
   Object.freeze({
@@ -96,21 +90,21 @@ const TRIGGER_LAYOUT = Object.freeze({
 
 const MODAL_LAYOUT = Object.freeze({
   x: 80,
-  y: 89,
+  y: 108,
   width: 272,
-  height: 132,
+  height: 94,
 });
 
 const MODAL_ACCEPT_LAYOUT = Object.freeze({
   x: MODAL_LAYOUT.x + 26,
-  y: MODAL_LAYOUT.y + 99,
+  y: MODAL_LAYOUT.y + 59,
   width: 104,
   height: 22,
 });
 
 const MODAL_CANCEL_LAYOUT = Object.freeze({
   x: MODAL_LAYOUT.x + 142,
-  y: MODAL_LAYOUT.y + 99,
+  y: MODAL_LAYOUT.y + 59,
   width: 104,
   height: 22,
 });
@@ -229,7 +223,8 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
     modalReturnPanelIndex = panelIndex;
     modal = {
       context: 'standard',
-      title: strings().confirmation.title,
+      title: strings()[action.type].question,
+      accept: strings()[action.type].action,
       message,
       action,
       showActions: true,
@@ -275,11 +270,6 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
     if (action.type === 'quit') {
       commands.requestPlatformCommand({ type: 'quit' });
       return;
-    }
-    if (action.type === 'language') {
-      if (!updateLocale(action.locale)) return;
-      commands.restartForLocale();
-      close(false);
     }
   }
 
@@ -535,10 +525,11 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
         }
       );
     } else if (id === 'language') {
-      for (const language of LANGUAGES) {
+      for (const [flagIndex, language] of LANGUAGES.entries()) {
         definitions.push({
           id: `locale:${language.locale}`,
           kind: 'locale',
+          flagIndex,
           locale: language.locale,
           label: language.label,
           value: language.locale === locale ? copy.language.current : '',
@@ -558,13 +549,6 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
               : copy.about.reverseLink,
         });
       }
-    } else if (id === 'quit') {
-      definitions.push({
-        id: 'action:quit',
-        kind: 'action',
-        action: 'quit',
-        label: copy.quit.action,
-      });
     }
 
     const length = definitions.length;
@@ -642,7 +626,7 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
         meta: {
           ...definition,
           displayLabel: definition.label,
-          secondaryLabel: valueLabel,
+          secondaryLabel: valueLabel && definition.kind === 'locale' ? '✓' : valueLabel,
           groupLabel,
         },
       });
@@ -670,7 +654,7 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
         nodeId: 9000,
         id: 'modal:accept',
         kind: 'modal',
-        label: copy.confirmation.accept,
+        label: modal.accept || copy.confirmation.accept,
         index: 0,
         layout: MODAL_ACCEPT_LAYOUT,
         focused: mode === 'modal' && modalFocusIndex === 0,
@@ -723,13 +707,15 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
       panelKicker: section.kicker || '',
       panelTitle: section.title || copy.nav[currentNavId()],
       panelBody: section.body || '',
-      panelPoster: section.poster || '',
+      showFlags: visible && currentNavId() === 'language',
+      showSunset: visible && currentNavId() === 'continue',
       panelHelp: section.help || '',
+      visibleStatus: [copy.status.ready, copy.status.changed].includes(status) ? '' : status,
       status: status || copy.status.ready,
       navigationHint:
         mode === 'panel'
           ? `Esc · ${copy.hints.returnToMenu}`
-          : `Tab · ${copy.hints.navigate}`,
+          : `↑ ↓ ${copy.hints.navigate}    Enter ${copy.hints.select}`,
       trigger: visible ? null : buildTriggerItem(),
       navItems,
       panelItems,
@@ -739,9 +725,9 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
             message: modal.message,
             showActions: modal.showActions,
             x: MODAL_LAYOUT.x,
-            y: MODAL_LAYOUT.y,
+            y: modal.showActions ? MODAL_LAYOUT.y : MODAL_LAYOUT.y + 15,
             width: MODAL_LAYOUT.width,
-            height: MODAL_LAYOUT.height,
+            height: modal.showActions ? MODAL_LAYOUT.height : MODAL_LAYOUT.height - 30,
             items: modalItems,
           }
         : null,
@@ -772,8 +758,6 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
     } else if (item.kind === 'action') {
       if (item.action === 'restart') {
         showConfirmation(strings().restart.warning, { type: 'restart' });
-      } else if (item.action === 'quit') {
-        showConfirmation(strings().quit.warning, { type: 'quit' });
       }
     } else if (item.kind === 'control') {
       startControlCapture(item.bindingId);
@@ -781,18 +765,7 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
       commands.resetControlBindingScope(item.scope);
       status = strings().controls.resetDone;
     } else if (item.kind === 'locale') {
-      if (item.locale === locale) {
-        status = strings().status.currentLanguage;
-      } else if (commands.isMatchInProgress()) {
-        showConfirmation(strings().language.restartWarning, {
-          type: 'language',
-          locale: item.locale,
-        });
-      } else {
-        if (!updateLocale(item.locale)) return;
-        commands.restartForLocale();
-        close(false);
-      }
+      updateLocale(item.locale);
     } else if (item.kind === 'link') {
       commands.requestPlatformCommand({
         type: 'openUrl',
@@ -976,7 +949,7 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
       selectedNavIndex = navIndex;
       panelIndex = 0;
       mode = 'nav';
-      if (frame.navItems[navIndex]?.navId === 'continue') {
+      if (['continue', 'quit'].includes(currentNavId())) {
         activateNavItem();
       }
       return true;
@@ -994,29 +967,31 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
   }
 
   function handlePointer(x, y, isDown) {
-    const frame = getFrame();
-
+    // Motion reports a hover change so the host can skip redundant presents.
+    const previousHover = hoveredNodeId;
     if (!visible) {
-      const trigger = frame.trigger;
+      const trigger = buildTriggerItem();
       const overTrigger = Boolean(trigger && inBounds(trigger, x, y));
       hoveredNodeId = overTrigger ? trigger.nodeId : null;
       if (isDown && overTrigger) {
         triggerFocused = true;
         open();
       }
-      return overTrigger;
+      return isDown ? overTrigger : previousHover !== hoveredNodeId;
     }
 
+    const frame = getFrame();
     const items = frame.modal
       ? frame.modal.items
       : [...frame.navItems, ...frame.panelItems];
     const item = items.find((candidate) => inBounds(candidate, x, y)) || null;
     hoveredNodeId = item?.nodeId || null;
 
-    if (!isDown || !item) return true;
+    if (!isDown) return previousHover !== hoveredNodeId;
+    if (!item) return true;
 
     focusNode(item.nodeId);
-    if (item.kind === 'nav' && item.navId !== 'continue') {
+    if (item.kind === 'nav' && !['continue', 'quit'].includes(item.navId)) {
       return true;
     }
     activateNode(item.nodeId);

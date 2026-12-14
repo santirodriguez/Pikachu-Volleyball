@@ -87,7 +87,7 @@ test('legacy Electron migration remains testable without Electron', () => {
   );
 });
 
-test('current release metadata, public notes and five histories agree', () => {
+test('current release metadata, public notes and six histories agree', () => {
   const pkg = readJson('package.json');
   const lock = readJson('package-lock.json');
   assert.equal(lock.version, pkg.version);

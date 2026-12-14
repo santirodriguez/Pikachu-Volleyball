@@ -55,7 +55,7 @@ test('native parity freezes control schema and recovery keys', () => {
     'p2.up': 'ArrowUp',
     'p2.down': 'ArrowDown',
     'p2.powerPrimary': 'Enter',
-    'p2.powerAlternate': 'ControlLeft',
+    'p2.powerAlternate': 'ControlRight',
   });
 });
 
@@ -69,17 +69,18 @@ test('native parity freezes semantic actions and power-hit alternates', () => {
   ]);
   assert.deepEqual(inputModule.getPowerHitKeyCodes('Enter'), [
     'Enter',
-    'ControlLeft',
+    'ControlRight',
   ]);
 });
 
 test('native parity freezes menu confirm keys and locale normalization', () => {
-  assert.deepEqual(menuModule.SUPPORTED_LOCALES, ['en', 'es-ar', 'ca', 'ko', 'zh']);
+  assert.deepEqual(menuModule.SUPPORTED_LOCALES, ['en', 'es-ar', 'ca', 'ko', 'ja', 'zh']);
   assert.deepEqual(menuModule.MENU_CONFIRM_KEYS, [
     'Enter',
+    'NumpadEnter',
     'KeyZ',
     'ShiftLeft',
-    'ControlLeft',
+    'ControlRight',
   ]);
   assert.equal(menuModule.wrapIndex(-1, 5), 4);
   assert.equal(menuModule.normalizeLocale('es-AR'), 'es-ar');
@@ -380,15 +381,15 @@ test('native confirmation actions remain horizontally inside the modal card', ()
 
   assert.match(
     menuState,
-    /MODAL_LAYOUT[\s\S]*x: 80,[\s\S]*y: 89,[\s\S]*width: 272,[\s\S]*height: 132/
+    /MODAL_LAYOUT[\s\S]*x: 80,[\s\S]*y: 108,[\s\S]*width: 272,[\s\S]*height: 94/
   );
   assert.match(
     menuState,
-    /MODAL_ACCEPT_LAYOUT[\s\S]*x: MODAL_LAYOUT\.x \+ 26,[\s\S]*y: MODAL_LAYOUT\.y \+ 99,[\s\S]*height: 22/
+    /MODAL_ACCEPT_LAYOUT[\s\S]*x: MODAL_LAYOUT\.x \+ 26,[\s\S]*y: MODAL_LAYOUT\.y \+ 59,[\s\S]*height: 22/
   );
   assert.match(
     menuState,
-    /MODAL_CANCEL_LAYOUT[\s\S]*x: MODAL_LAYOUT\.x \+ 142,[\s\S]*y: MODAL_LAYOUT\.y \+ 99,[\s\S]*height: 22/
+    /MODAL_CANCEL_LAYOUT[\s\S]*x: MODAL_LAYOUT\.x \+ 142,[\s\S]*y: MODAL_LAYOUT\.y \+ 59,[\s\S]*height: 22/
   );
   assert.match(
     menuState,
@@ -428,7 +429,7 @@ test('Phase 1 uses the Linux display name while preserving compatibility identit
     /WINDOW_NAME = "Pikachu Volleyball for Linux"/
   );
 
-  for (const locale of ['en', 'es-ar', 'ca', 'ko', 'zh']) {
+  for (const locale of ['en', 'es-ar', 'ca', 'ko', 'ja', 'zh']) {
     const manifest = JSON.parse(read(`src/${locale}/manifest.json`));
     const html = read(`src/${locale}/index.html`);
     assert.equal(manifest.name, productName);
@@ -454,8 +455,11 @@ test('Phase 1 native menu keeps geometry state-owned and readable', () => {
   assert.match(renderer, /is_nav && selected/);
   assert.match(
     renderer,
-    /title, 18, 42, 120, 7\.6f, palette->nav_text/
+    /title, 18, 32, 124, 15, palette->nav_text/
   );
+  assert.match(state, /showSunset: visible && currentNavId\(\) === 'continue'/);
+  assert.match(css, /menu-sunset\.png/);
+  assert.match(read('scripts/build-native-appimage.sh'), /menu-sunset\.png/);
   assert.match(css, /--pv-nav-text/);
   assert.match(css, /\.pv-menu-resume-card/);
   assert.match(css, /overflow-wrap: anywhere/);

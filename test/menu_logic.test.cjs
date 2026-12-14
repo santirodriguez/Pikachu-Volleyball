@@ -21,14 +21,15 @@ test('wraps menu indexes in both directions', () => {
 });
 
 test('accepts every approved menu confirmation key', () => {
-  for (const code of ['Enter', 'KeyZ', 'ShiftLeft', 'ControlLeft']) {
+  for (const code of ['Enter', 'NumpadEnter', 'KeyZ', 'ShiftLeft', 'ControlRight']) {
     assert.equal(isMenuConfirmKey(code), true);
   }
   assert.deepEqual(MENU_CONFIRM_KEYS, [
     'Enter',
+    'NumpadEnter',
     'KeyZ',
     'ShiftLeft',
-    'ControlLeft',
+    'ControlRight',
   ]);
   assert.equal(isMenuConfirmKey('Space'), false);
 });
@@ -46,8 +47,9 @@ test('normalizes document language codes to built locales', () => {
   assert.equal(normalizeLocale('es-AR'), 'es-ar');
   assert.equal(normalizeLocale('ca-ES'), 'ca');
   assert.equal(normalizeLocale('ko'), 'ko');
+  assert.equal(normalizeLocale('ja-JP'), 'ja');
   assert.equal(normalizeLocale('zh-Hans'), 'zh');
-  assert.deepEqual(SUPPORTED_LOCALES, ['en', 'es-ar', 'ca', 'ko', 'zh']);
+  assert.deepEqual(SUPPORTED_LOCALES, ['en', 'es-ar', 'ca', 'ko', 'ja', 'zh']);
 });
 
 test('builds browser locale URLs without carrying stale query state', () => {

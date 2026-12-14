@@ -131,7 +131,13 @@ function loadControllerHarness() {
   class PikaAudio {
     constructor() {
       this.sounds = {
-        bgm: createNoopSound(),
+        bgm: {
+          ...createNoopSound(),
+          center: {
+            pause() { this.paused = true; },
+            resume() { this.paused = false; },
+          },
+        },
         pi: createNoopSound(),
         pikachu: createNoopSound(),
         pipikachu: createNoopSound(),
@@ -419,10 +425,12 @@ test('pause freezes the game loop and slow motion advances every fifth tick', ()
   };
 
   game.setPaused(true);
+  assert.equal(game.audio.sounds.bgm.center.paused, true);
   game.gameLoop();
   assert.equal(stateCalls, 0);
 
   game.setPaused(false);
+  assert.equal(game.audio.sounds.bgm.center.paused, false);
   game.slowMotionFramesLeft = 6;
   for (let tick = 0; tick < 4; tick++) {
     game.gameLoop();
@@ -497,4 +505,24 @@ test('practice reset is consumed only from an active practice round', () => {
   assert.equal(resetCalls, 1);
   assert.equal(game.ballResetRequested, false);
   assert.deepEqual([...game.scores], [0, 0]);
+});
+
+test('Web practice reset uses the sampled key and never carries into a later round', () => {
+  const { game, GAME_STATE_IDS } = loadControllerHarness();
+  game._isPracticeMode = true;
+  let resets = 0;
+  game.physics.ball.initializeForNewRound = () => {
+    resets++;
+  };
+  game.keyboardArray[0].practiceReset = 1;
+  game.gameLoop();
+  assert.equal(game.ballResetRequested, false);
+  game.transitionTo(GAME_STATE_IDS.ROUND);
+  game.keyboardArray[0].practiceReset = 0;
+  game.gameLoop();
+  assert.equal(resets, 0);
+  game.keyboardArray[0].practiceReset = 1;
+  game.gameLoop();
+  assert.equal(resets, 1);
+  assert.equal(game.ballResetRequested, false);
 });

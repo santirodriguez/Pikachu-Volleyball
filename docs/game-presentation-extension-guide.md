@@ -9,12 +9,12 @@ This guide records the validated architecture and extension points for future ti
 The following behavior was verified in real-world Linux AppImage reviews during the 2.0 and 2.1 work:
 
 - Player 1 Power Hit: `Z` or `Left Shift`;
-- Player 2 Power Hit: `Enter` or `Left Control`;
+- Player 2 Power Hit: `Enter` or `Right Control`;
 - `P` pauses and resumes the game;
 - the then-current 2.x AppImage used an Electron wrapper (historical evidence only);
 - the web bundle and all five supported locale outputs pass CI.
 
-The current Linux runtime is SDL3 + QuickJS. Electron is retired except for bounded legacy preference import. Current `main`, `AGENTS.md` and regression tests govern the supported architecture.
+The current Linux runtime is SDL3 + QuickJS. Electron is retired except for bounded legacy preference import. The shared JavaScript core owns gameplay rules. Production platform code lives in `desktop/native/`. The native spike is historical and is not a runtime dependency.
 
 These controls are the reference baseline for future presentation work. A title-screen or graphical change must not silently modify them.
 

@@ -31,7 +31,7 @@ test('default controls preserve the Fedora-validated contract', () => {
     'p2.up': 'ArrowUp',
     'p2.down': 'ArrowDown',
     'p2.powerPrimary': 'Enter',
-    'p2.powerAlternate': 'ControlLeft',
+    'p2.powerAlternate': 'ControlRight',
   });
   assert.equal(
     new Set(Object.values(DEFAULT_CONTROL_BINDINGS)).size,
@@ -83,7 +83,7 @@ test('returns a complete binding set for a valid change', () => {
   );
   assert.equal(result.ok, true);
   assert.equal(result.bindings['p1.left'], 'KeyQ');
-  assert.equal(result.bindings['p2.powerAlternate'], 'ControlLeft');
+  assert.equal(result.bindings['p2.powerAlternate'], 'ControlRight');
 });
 
 test('resets one player and resolves cross-player use of its defaults', () => {
@@ -100,7 +100,7 @@ test('builds exact keyboard configurations for both players', () => {
   const playerTwo = getPlayerKeyboardConfig(DEFAULT_CONTROL_BINDINGS, 2);
   assert.deepEqual(playerOne.powerHit, ['KeyZ', 'ShiftLeft']);
   assert.equal(playerOne.downRight, 'KeyF');
-  assert.deepEqual(playerTwo.powerHit, ['Enter', 'ControlLeft']);
+  assert.deepEqual(playerTwo.powerHit, ['Enter', 'ControlRight', 'NumpadEnter']);
   assert.equal(playerTwo.downRight, null);
 });
 
@@ -120,7 +120,7 @@ test('recovers defaults from invalid JSON or obsolete versions', () => {
 
 test('formats KeyboardEvent.code values for the menu', () => {
   assert.equal(formatKeyboardCode('KeyQ'), 'Q');
-  assert.equal(formatKeyboardCode('ControlLeft'), 'LEFT CTRL');
+  assert.equal(formatKeyboardCode('ControlRight'), 'RIGHT CTRL');
   assert.equal(formatKeyboardCode('ArrowUp'), 'UP');
   assert.equal(formatKeyboardCode('Numpad7'), 'NUM 7');
 });
@@ -141,4 +141,20 @@ test('accepts persisted codes that the native host can translate and rejects uns
     validateControlBinding(DEFAULT_CONTROL_BINDINGS, 'p1.left', 'SomeFutureKeyboardCode'),
     { ok: false, reason: 'invalid-key' }
   );
+});
+
+test('manual bindings take priority over keypad Enter as a hit shortcut', () => {
+  for (const override of [{ 'p1.left': 'NumpadEnter' }, { 'p2.powerPrimary': 'KeyX' }]) {
+    const config = getPlayerKeyboardConfig({ ...DEFAULT_CONTROL_BINDINGS, ...override }, 2);
+    assert.equal(config.powerHit.includes('NumpadEnter'), false);
+  }
+});
+
+test('only an unchanged legacy layout switches to right Ctrl', () => {
+  const legacy = { ...DEFAULT_CONTROL_BINDINGS, 'p2.powerAlternate': 'ControlLeft' };
+  const load = (bindings) => parseControlBindings(JSON.stringify({ version: 1, bindings }));
+  assert.deepEqual(load(legacy), DEFAULT_CONTROL_BINDINGS);
+  const custom = { ...legacy, 'p1.powerAlternate': 'ControlRight' };
+  assert.deepEqual(load(custom), custom);
+  assert.deepEqual(parseControlBindings(serializeControlBindings(legacy)), legacy);
 });

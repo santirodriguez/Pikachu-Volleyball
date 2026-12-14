@@ -90,7 +90,7 @@ test('emits one Player 1 Power Hit edge for Z or ShiftLeft', () => {
   }
 });
 
-test('emits one Player 2 Power Hit edge for Enter or ControlLeft', () => {
+test('emits one Player 2 Power Hit edge for Enter or ControlRight', () => {
   for (const code of [
     PLAYER_TWO_PRIMARY_POWER_HIT_KEY,
     PLAYER_TWO_ALTERNATE_POWER_HIT_KEY,

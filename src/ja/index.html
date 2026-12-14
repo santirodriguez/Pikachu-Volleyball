@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Pikachu Volleyball for Linux</title>
+    <meta name="description" content="ピカチュウバレーボールをプレイ" />
+    <meta name="author" content="Kyutae Lee" />
+
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="apple-mobile-web-app-title" content="Pikachu Volleyball for Linux" />
+    <link
+      rel="apple-touch-icon"
+      sizes="192x192"
+      href="../resources/assets/images/IDI_PIKAICON-1_gap_filled_192.png"
+    />
+    <link rel="manifest" href="./manifest.json" />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="../resources/assets/images/IDI_PIKAICON-0.png"
+    />
+    <link rel="stylesheet" href="../resources/style.css" />
+    <script>
+      const pvDesktopMode =
+        new URLSearchParams(window.location.search).get('desktop') === '1';
+      if (pvDesktopMode) {
+        document.documentElement.classList.add('desktop-mode');
+      }
+    </script>
+  </head>
+  <body>
+    <div id="flex-container">
+      <div class="if-embedded-in-other-website hidden">
+        <div class="limit-width">
+          他のサイトに埋め込まれた画面でプレイしています。広告なしで遊ぶには、以下のリンクを開いてください。
+          <div class="original-address">
+            オリジナルのウェブ版はこちらです。<br />
+            <a
+              href="https://gorisanson.github.io/pikachu-volleyball/en/"
+              target="_blank"
+              rel="noopener"
+              >https://gorisanson.github.io/pikachu-volleyball/en/</a
+            >
+          </div>
+          <button type="button" class="btn-in-box">
+            <span>閉じる</span>
+          </button>
+        </div>
+      </div>
+      <div id="game-canvas-container">
+        <div id="quick-rematch-hint" class="hidden">スマッシュキーでもう一試合</div>
+        <div class="fade-in-box loading hidden" id="loading-box">
+          <div>
+            <p>読み込み中…</p>
+            <div id="progress-bar-border">
+              <div id="progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="fade-in-box update hidden"
+          id="update-notification-message-box"
+        >
+          新しいバージョンがあります。今すぐ更新しますか？
+          <div>
+            <button type="button" class="update" id="update-now">
+              今すぐ更新（試合は終了します）
+            </button>
+            <button type="button" class="update" id="later">
+              あとで（次回起動時に自動更新）
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

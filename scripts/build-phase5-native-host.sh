@@ -153,6 +153,8 @@ install -m 0644 "$ACCESSKIT_SOURCE/LICENSE-MIT" \
 for wav in WAVE140_1.wav WAVE141_1.wav WAVE142_1.wav WAVE143_1.wav WAVE144_1.wav WAVE145_1.wav WAVE146_1.wav; do
   install -m 0644 "$ROOT/src/resources/assets/sounds/$wav" "$APPDIR/usr/bin/assets/$wav"
 done
+install -m 0644 "$ROOT/src/resources/assets/images/language-flags.png" \
+  "$APPDIR/usr/bin/assets/language-flags.png"
 install -m 0644 "$ROOT/src/resources/assets/sounds/bgm.mp3" "$APPDIR/usr/bin/assets/bgm.mp3"
 
 cat > "$APPDIR/AppRun" <<'APP_RUN'
@@ -179,7 +181,7 @@ install -m 0644 \
 
 startup_error_evidence="$EVIDENCE_DIR/startup-errors.txt"
 : > "$startup_error_evidence"
-for locale in en es-ar ca ko zh; do
+for locale in en es-ar ca ko ja zh; do
   set +e
   startup_output="$("$APPDIR/AppRun" --startup-error-test "$locale" 2>&1)"
   startup_status=$?

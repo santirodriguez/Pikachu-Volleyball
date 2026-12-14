@@ -11,6 +11,7 @@ const GAME_LOCALES = Object.freeze([
   { locale: 'es-ar', chunks: MAIN_CHUNKS },
   { locale: 'ca', chunks: MAIN_CHUNKS },
   { locale: 'ko', chunks: ['runtime', 'ko', ...MAIN_CHUNKS.slice(1)] },
+  { locale: 'ja', chunks: MAIN_CHUNKS },
   { locale: 'zh', chunks: MAIN_CHUNKS },
 ]);
 
@@ -49,6 +50,7 @@ module.exports = {
         { from: 'src/es-ar/manifest.json', to: 'es-ar/manifest.json' },
         { from: 'src/ca/manifest.json', to: 'ca/manifest.json' },
         { from: 'src/ko/manifest.json', to: 'ko/manifest.json' },
+        { from: 'src/ja/manifest.json', to: 'ja/manifest.json' },
         { from: 'src/zh/manifest.json', to: 'zh/manifest.json' },
         { from: 'src/resources/style.css', to: 'resources/style.css' },
         {
