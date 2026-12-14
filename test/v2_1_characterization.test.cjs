@@ -131,7 +131,13 @@ function loadControllerHarness() {
   class PikaAudio {
     constructor() {
       this.sounds = {
-        bgm: createNoopSound(),
+        bgm: {
+          ...createNoopSound(),
+          center: {
+            pause() { this.paused = true; },
+            resume() { this.paused = false; },
+          },
+        },
         pi: createNoopSound(),
         pikachu: createNoopSound(),
         pipikachu: createNoopSound(),
@@ -419,10 +425,12 @@ test('pause freezes the game loop and slow motion advances every fifth tick', ()
   };
 
   game.setPaused(true);
+  assert.equal(game.audio.sounds.bgm.center.paused, true);
   game.gameLoop();
   assert.equal(stateCalls, 0);
 
   game.setPaused(false);
+  assert.equal(game.audio.sounds.bgm.center.paused, false);
   game.slowMotionFramesLeft = 6;
   for (let tick = 0; tick < 4; tick++) {
     game.gameLoop();

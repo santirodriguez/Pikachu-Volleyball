@@ -17,7 +17,7 @@ for (const file of files) {
   if (/^(sw|workbox-[\w-]+)\.js$/.test(file) || file.endsWith('.txt')) continue;
   assert.ok(sw.includes(file), 'Missing from precache: ' + file);
 }
-for (const file of ['images/menu-sunset.png', 'sounds/bgm.mp3']) {
+for (const file of ['images/menu-sunset.png', 'images/language-flags.png', 'sounds/bgm.mp3']) {
   assert.ok(files.includes('resources/assets/' + file), 'Missing asset: ' + file);
 }
 console.log('Production precache inventory passed.');
@@ -51,12 +51,12 @@ async function exercise() {
   await load('en');
   await frame.contentWindow.navigator.serviceWorker.ready;
   await fetch('/offline');
-  for (const locale of ['es-ar', 'ko', 'zh', 'ca', 'en']) {
+  for (const locale of ['es-ar', 'ko', 'ja', 'zh', 'ca', 'en']) {
     await load(locale);
     if (!frame.contentWindow.navigator.serviceWorker.controller) throw new Error(locale);
     find('#pv-menu-trigger').click();
     await wait(() => find('#pv-menu-overlay:not([hidden])'), 'Menu: ' + locale);
-    for (const file of ['images/menu-sunset.png', 'sounds/bgm.mp3']) {
+    for (const file of ['images/menu-sunset.png', 'images/language-flags.png', 'sounds/bgm.mp3']) {
       const response = await frame.contentWindow.fetch('../resources/assets/' + file);
       if (!response.ok || !(await response.arrayBuffer()).byteLength) throw new Error(file);
     }

@@ -85,6 +85,10 @@ chmod +x "$candidate"
 ### Audio
 
 - [ ] BGM plays normally.
+- [ ] Pause music mid-phrase and resume from the same position. Repeat with music off.
+- [ ] Both Enter keys hit for P2 until explicitly reassigned.
+- [ ] Click Quit once, verify Cancel has focus, then press Escape to return.
+- [ ] Switch to Japanese during a paused Linux match. Check flags, score and position.
 - [ ] BGM Off mutes music.
 - [ ] Turning BGM back On resumes from the preserved playback position rather than visibly restarting the track.
 - [ ] Stereo SFX work.
@@ -100,6 +104,7 @@ Open each supported locale and inspect gameplay plus the pause/menu surface:
 - [ ] Español.
 - [ ] Català.
 - [ ] 한국어.
+- [ ] 日本語.
 - [ ] 中文.
 - [ ] Localized text fits reasonably and no obvious missing-glyph boxes appear.
 - [ ] Language change/navigation behaves as expected.
@@ -129,7 +134,7 @@ the deterministic automated LevelDB migration fixture only.
 Use the same candidate's production Web build, served over localhost or HTTPS.
 Record browser/version, viewport and actual browser zoom separately from native QA.
 
-- [ ] All five locales load, open the menu and show the current update history.
+- [ ] All six locales load, open the menu and show the current update history.
 - [ ] Keyboard and pointer navigation, modal cancellation and focus return work.
 - [ ] Compact layout and actual 200% browser zoom keep every menu action reachable.
 - [ ] Initial online load registers the service worker; a subsequent offline reload

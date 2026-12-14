@@ -100,7 +100,7 @@ test('builds exact keyboard configurations for both players', () => {
   const playerTwo = getPlayerKeyboardConfig(DEFAULT_CONTROL_BINDINGS, 2);
   assert.deepEqual(playerOne.powerHit, ['KeyZ', 'ShiftLeft']);
   assert.equal(playerOne.downRight, 'KeyF');
-  assert.deepEqual(playerTwo.powerHit, ['Enter', 'ControlLeft']);
+  assert.deepEqual(playerTwo.powerHit, ['Enter', 'ControlLeft', 'NumpadEnter']);
   assert.equal(playerTwo.downRight, null);
 });
 
@@ -141,4 +141,11 @@ test('accepts persisted codes that the native host can translate and rejects uns
     validateControlBinding(DEFAULT_CONTROL_BINDINGS, 'p1.left', 'SomeFutureKeyboardCode'),
     { ok: false, reason: 'invalid-key' }
   );
+});
+
+test('manual bindings take priority over keypad Enter as a hit shortcut', () => {
+  for (const override of [{ 'p1.left': 'NumpadEnter' }, { 'p2.powerPrimary': 'KeyX' }]) {
+    const config = getPlayerKeyboardConfig({ ...DEFAULT_CONTROL_BINDINGS, ...override }, 2);
+    assert.equal(config.powerHit.includes('NumpadEnter'), false);
+  }
 });

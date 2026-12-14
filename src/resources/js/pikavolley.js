@@ -83,7 +83,11 @@ export class PikachuVolleyball {
   }
 
   setPaused(paused) {
-    return this.core.setPaused(paused);
+    const next = this.core.setPaused(paused);
+    const music = this.audio.sounds.bgm.center;
+    if (next) music.pause();
+    else music.resume();
+    return next;
   }
 
   isPaused() {
@@ -395,7 +399,7 @@ export class PikachuVolleyball {
   }
 
   set paused(value) {
-    this.core.paused = Boolean(value);
+    this.setPaused(Boolean(value));
   }
 
   get isStereoSound() {

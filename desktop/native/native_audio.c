@@ -213,7 +213,7 @@ static bool create_streams(NativeAudio *audio) {
 
   audio->bgm_stream = SDL_CreateAudioStream(&source_spec, NULL);
   if (!audio->bgm_stream ||
-      !SDL_BindAudioStream(audio->device, audio->bgm_stream)) {
+      (!audio->bgm_paused && !SDL_BindAudioStream(audio->device, audio->bgm_stream))) {
     fprintf(stderr, "Native audio backend unavailable: BGM stream: %s\n",
             SDL_GetError());
     destroy_streams(audio);
@@ -382,8 +382,23 @@ bool native_audio_set_muted(NativeAudio *audio, bool muted) {
   return SDL_SetAudioDeviceGain(audio->device, muted ? 0.0f : 1.0f);
 }
 
+bool native_audio_pause_music(NativeAudio *audio, bool paused) {
+  if (audio->bgm_paused == paused) return true;
+  // Detach only music. Menu sounds stay connected and queued PCM is retained.
+  if (audio->backend_available) {
+    if (paused) {
+      SDL_UnbindAudioStream(audio->bgm_stream);
+    } else if (!SDL_BindAudioStream(audio->device, audio->bgm_stream)) {
+      return false;
+    }
+  }
+  audio->bgm_paused = paused;
+  return true;
+}
+
 bool native_audio_pump(NativeAudio *audio) {
-  if (!audio->loaded || !audio->backend_available || !audio->bgm_playing) {
+  if (!audio->loaded || !audio->backend_available || !audio->bgm_playing ||
+      audio->bgm_paused) {
     return true;
   }
   NativeAudioAsset *bgm = find_asset(audio, "bgm");
@@ -391,7 +406,6 @@ bool native_audio_pump(NativeAudio *audio) {
   int queued = SDL_GetAudioStreamQueued(audio->bgm_stream);
   if (queued < 0) return false;
   // SDL copies input data. Refill to one second only below the watermark.
-  // At 250 ms between paused checks this leaves at least 500 ms of headroom.
   if (queued > BGM_QUEUE_BYTES * 3 / 4) return true;
   int remaining = BGM_QUEUE_BYTES - queued;
   remaining -= remaining % BGM_FRAME_BYTES;
@@ -423,6 +437,12 @@ bool native_audio_self_test(NativeAudio *audio) {
   bool position_preserved =
       ok && queued_before_gain == BGM_QUEUE_BYTES &&
       native_audio_pump(audio) &&
+      audio->bgm_offset_bytes == BGM_QUEUE_BYTES &&
+      native_audio_pause_music(audio, true) &&
+      SDL_GetAudioStreamDevice(audio->bgm_stream) == 0 &&
+      native_audio_pump(audio) &&
+      native_audio_pause_music(audio, false) &&
+      SDL_GetAudioStreamDevice(audio->bgm_stream) == audio->device &&
       audio->bgm_offset_bytes == BGM_QUEUE_BYTES &&
       native_audio_set_bgm_gain(audio, 0.0f) &&
       SDL_GetAudioStreamQueued(audio->bgm_stream) == queued_before_gain &&

@@ -253,7 +253,7 @@ test('Web Phase 2 contracts expose contained focus, live status and visible lazy
   assert.match(host, /SDL_EVENT_MOUSE_MOTION/);
   assert.match(validator, /require_single\("P · MENU"\)/);
   assert.match(validator, /require_single\("Restart now"\)/);
-  assert.match(validator, /require_single\("Quit now"\)/);
+  assert.doesNotMatch(validator, /require_single\("Quit now"\)/);
 });
 
 test('Phase 2 resolves the targeted locale shell gaps', () => {
@@ -264,7 +264,7 @@ test('Phase 2 resolves the targeted locale shell gaps', () => {
 
   assert.match(strings, /Presioná Golpe fuerte para una revancha rápida/);
   assert.match(strings, /La partida sigue donde la dejaste/);
-  assert.match(strings, /Cerrá el AppImage y volvé/);
+  assert.match(strings, /Salir del juego/);
   assert.match(strings, /Prem Cop potent per jugar una revenja ràpida/);
   assert.match(strings, /按下强力击球键可快速再来一局/);
 
@@ -310,8 +310,8 @@ test('native application forwards Shift+Tab to the real menu state', () => {
   handleKey('Tab', false, false, true);
   handleKey('Tab', true, false, false);
   frame = menu.getFrame();
-  assert.equal(frame.mode, 'panel');
-  assert.equal(frame.panelItems.find((item) => item.focused).id, 'action:quit');
+  assert.equal(frame.mode, 'nav');
+  assert.equal(frame.navItems.find((item) => item.focused).navId, 'continue');
 });
 
 test('native motion invalidates only when the hovered target changes', () => {
@@ -330,4 +330,33 @@ test('native motion invalidates only when the hovered target changes', () => {
   assert.equal(move(second.x + 1, second.y + 1), true);
   assert.equal(move(-1, -1), true);
   assert.equal(move(-1, -1), false);
+});
+
+test('native language switches in place, and one click on Quit offers Cancel', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  const commands = createCommands();
+  commands.api.isMatchInProgress = () => true;
+  const menu = createNativeMenuState(commands.api, 'en');
+  menu.open();
+  const click = (item) => menu.handlePointer(item.x + 2, item.y + 2, true);
+  assert.equal(menu.getFrame().visibleStatus, '');
+  click(menu.getFrame().navItems.find((item) => item.navId === 'language'));
+  const rows = menu.getFrame().panelItems;
+  assert.deepEqual(rows.map((row) => row.locale), menuLogicModule.SUPPORTED_LOCALES);
+  for (const row of rows) {
+    click(row);
+    const frame = menu.getFrame();
+    assert.equal(frame.locale, row.locale);
+    assert.equal(frame.visible, true);
+    assert.equal(frame.modal, null);
+    assert.equal(frame.panelItems.filter((item) => item.secondaryLabel).length, 1);
+    if (row.locale === 'ja') assert.equal(frame.title, '一時停止');
+  }
+  assert.equal(commands.events.restarted, 0);
+  click(menu.getFrame().navItems.find((item) => item.navId === 'quit'));
+  const dialog = menu.getFrame().modal;
+  assert.equal(dialog.items.find((item) => item.focused).modalAction, 'cancel');
+  menu.handleKey('Enter', true, false);
+  assert.equal(menu.getFrame().modal, null);
+  assert.equal(commands.events.quit, 0);
 });

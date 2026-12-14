@@ -237,16 +237,21 @@ function resetControlBindings(bindings, scope = 'all') {
 function getPlayerKeyboardConfig(bindings, player) {
   const current = sanitizeControlBindings(bindings);
   const prefix = player === 2 ? 'p2' : 'p1';
+  const powerHit = [
+    current[`${prefix}.powerPrimary`],
+    current[`${prefix}.powerAlternate`],
+  ];
+  // Treat keypad Enter as Enter unless the player assigned it explicitly.
+  if (powerHit.includes('Enter') && !Object.values(current).includes('NumpadEnter')) {
+    powerHit.push('NumpadEnter');
+  }
   return {
     left: current[`${prefix}.left`],
     right: current[`${prefix}.right`],
     up: current[`${prefix}.up`],
     down: current[`${prefix}.down`],
     downRight: player === 1 ? current['p1.downRight'] : null,
-    powerHit: [
-      current[`${prefix}.powerPrimary`],
-      current[`${prefix}.powerAlternate`],
-    ],
+    powerHit,
   };
 }
 
@@ -265,6 +270,7 @@ function formatKeyboardCode(code) {
     MetaLeft: 'LEFT META',
     MetaRight: 'RIGHT META',
     Enter: 'ENTER',
+    NumpadEnter: 'NUM ENTER',
     Space: 'SPACE',
     Backspace: 'BACKSPACE',
     Tab: 'TAB',

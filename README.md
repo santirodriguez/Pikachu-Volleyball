@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/santirodriguez/pikachu-volleyball/releases"><img alt="Linux AppImage" src="https://img.shields.io/badge/Linux-AppImage-F7C948?style=for-the-badge&logo=linux&logoColor=111827"></a>
   <img alt="Version 3.0.2" src="https://img.shields.io/badge/Version-3.0.2-E63946?style=for-the-badge">
-  <img alt="Five languages" src="https://img.shields.io/badge/Languages-5-4EA8DE?style=for-the-badge">
+  <img alt="Six languages" src="https://img.shields.io/badge/Languages-6-4EA8DE?style=for-the-badge">
 </p>
 
 <p align="center">
@@ -51,8 +51,8 @@ This edition is simply my way of looking after a game I remember fondly. The ori
 | **A native Linux edition** | A compact SDL3 + QuickJS AppImage with a focused desktop experience. |
 | **One coherent menu** | Pause, restart, match settings, audio, graphics, language and About in one place. |
 | **Editable controls** | Remap both players, detect conflicts and restore defaults whenever needed. |
-| **Five languages** | English, Español, Català, 한국어 and 中文. |
-| **Offline play** | Once the browser has cached the game, you can reopen any of the five languages offline. Choose when to apply an update. |
+| **Six languages** | English, Español, Català, 한국어, 日本語 and 中文. |
+| **Offline play** | Once the browser has cached the game, you can reopen any of the six languages offline. Choose when to apply an update. |
 | **Classic gameplay protected** | Physics, AI, scoring and timing remain faithful to the reverse-engineered implementation. |
 
 ## Download
@@ -79,11 +79,16 @@ These are the defaults. Player controls can be changed from the in-game **Contro
 | Pause menu | `P` | `P` |
 | Practice ball reset | `B` | `B` |
 
+The keypad Enter key also works for Player 2 unless you assign it elsewhere
+or replace Enter. You can restore either player's defaults in Controls.
+Music pauses with the match. On Linux, changing the menu language keeps
+the current score and position. English is the default on first launch.
+
 ## Web / PWA
 
 The same classic game is also available as a static browser build. Run it with
 `npm run start`, or serve the production `dist/` output after `npm run build:web`.
-Choose `/en/`, `/es-ar/`, `/ca/`, `/ko/` or `/zh/`. On HTTPS (or localhost),
+Choose `/en/`, `/es-ar/`, `/ca/`, `/ko/`, `/ja/` or `/zh/`. On HTTPS (or localhost),
 supported browsers can install the PWA and cache the game for offline play after
 an initial online load. Browser installation and audio behavior depend on the
 browser; the Linux AppImage remains the primary desktop download.

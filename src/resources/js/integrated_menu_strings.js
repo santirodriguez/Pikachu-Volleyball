@@ -36,7 +36,7 @@ const EN = {
   match: {
     kicker: 'GAMEPLAY',
     title: 'Match Settings',
-    body: 'Real settings. No decorative switches pretending to have a job.',
+    body: '',
     winningScore: 'Winning Score',
     speed: 'Game Speed',
     practice: 'Practice Mode',
@@ -57,7 +57,7 @@ const EN = {
   audio: {
     kicker: 'PRESENTATION',
     title: 'Audio & Graphics',
-    body: 'Original character, fewer reasons to open an operating-system menu.',
+    body: '',
     graphics: 'Graphics',
     bgm: 'BGM',
     sfx: 'SFX',
@@ -65,25 +65,14 @@ const EN = {
   language: {
     kicker: 'LOCALE',
     title: 'Language',
-    body: 'Choose with the mouse, or press Select and use the arrow keys.',
+    body: '',
     current: 'Current language',
     restartWarning: 'Changing language reloads the application and restarts the current match.',
-  },
-  about: {
-    kicker: 'VERSION 2.0',
-    title: 'A perfectly reasonable amount of engineering',
-    body: 'Pikachu Volleyball never had a proper Linux desktop edition, so Santiago Rodríguez gave it an AppImage, a modern interface and—because restraint is apparently optional—a 2.0 roadmap.',
-    original: '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers and Satoshi Takenouchi. Thanks for creating the wonderfully unnecessary classic that started everything.',
-    reverse: '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>JavaScript reverse-engineering reimplementation</strong></a> — Kyutae Lee. Thanks for the painstaking work that made this Linux edition possible.',
-    fork: 'Linux/AppImage implementation and 2.0 direction: Santiago Rodríguez.',
-    website: 'Visit santiagorodriguez.com',
-    source: 'View source on GitHub',
-    punchline: 'Two electric mice. One volleyball. Linux was overdue.',
   },
   quit: {
     kicker: 'DESKTOP',
     title: 'Quit Game',
-    body: 'Close the AppImage and return to a world with fewer airborne Pikachus.',
+    body: '',
     warning: 'The current match will end.',
     action: 'Quit now',
   },
@@ -159,7 +148,7 @@ const ES = {
   match: {
     kicker: 'JUGABILIDAD',
     title: 'Configuración del partido',
-    body: 'Opciones reales. Ningún interruptor decorativo haciéndose el importante.',
+    body: '',
     winningScore: 'Puntaje ganador',
     speed: 'Velocidad',
     practice: 'Modo práctica',
@@ -180,7 +169,7 @@ const ES = {
   audio: {
     kicker: 'PRESENTACIÓN',
     title: 'Audio y gráficos',
-    body: 'El carácter original, con menos motivos para abrir menús del sistema operativo.',
+    body: '',
     graphics: 'Gráficos',
     bgm: 'Música',
     sfx: 'Efectos',
@@ -188,25 +177,14 @@ const ES = {
   language: {
     kicker: 'IDIOMA',
     title: 'Idioma',
-    body: 'Elegí con el mouse o presioná Seleccionar y usá las flechas.',
+    body: '',
     current: 'Idioma actual',
     restartWarning: 'Cambiar el idioma recarga la aplicación y reinicia el partido actual.',
-  },
-  about: {
-    kicker: 'VERSIÓN 2.0',
-    title: 'Una cantidad perfectamente razonable de ingeniería',
-    body: 'Pikachu Volleyball nunca tuvo una edición de escritorio digna para Linux, así que Santiago Rodríguez le dio un AppImage, una interfaz moderna y —porque la moderación parece opcional— una hoja de ruta 2.0.',
-    original: '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers y Satoshi Takenouchi. Gracias por crear el clásico maravillosamente innecesario que empezó todo.',
-    reverse: '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>Reimplementación en JavaScript mediante ingeniería inversa</strong></a> — Kyutae Lee. Gracias por el trabajo minucioso que hizo posible esta edición para Linux.',
-    fork: 'Implementación Linux/AppImage y dirección de 2.0: Santiago Rodríguez.',
-    website: 'Visitar santiagorodriguez.com',
-    source: 'Ver código en GitHub',
-    punchline: 'Dos ratones eléctricos. Una pelota. Linux ya estaba tardando.',
   },
   quit: {
     kicker: 'ESCRITORIO',
     title: 'Salir del juego',
-    body: 'Cerrá el AppImage y volvé a un mundo con menos Pikachus voladores.',
+    body: '',
     warning: 'El partido actual terminará.',
     action: 'Salir ahora',
   },
@@ -237,12 +215,11 @@ const KO = {
   nav: { continue: '계속', restart: '경기 다시 시작', match: '경기 설정', controls: '조작', audio: '오디오 및 그래픽', language: '언어', about: '정보', quit: '종료' },
   continue: { kicker: '경기', title: '계속할까요?', body: '멈춘 곳에서 경기를 이어갑니다.', action: '경기 계속', help: 'P · 경기 계속' },
   restart: { kicker: '경기', title: '경기 다시 시작', body: '선택한 옵션을 유지한 채 현재 대전을 처음부터 시작합니다.', warning: '점수와 라운드 진행 상황이 초기화됩니다.', action: '지금 다시 시작' },
-  match: { kicker: '게임플레이', title: '경기 설정', body: '실제로 적용되는 설정입니다. 장식용 스위치는 없습니다.', winningScore: '승리 점수', speed: '게임 속도', practice: '연습 모드', reset: '기본값 복원' },
+  match: { kicker: '게임플레이', title: '경기 설정', body: '', winningScore: '승리 점수', speed: '게임 속도', practice: '연습 모드', reset: '기본값 복원' },
   controls: { kicker: '입력', title: '조작', body: '동작을 선택하고 원하는 키를 누르세요. 언제든 기본 설정으로 되돌릴 수 있습니다.', player1: '플레이어 1', player2: '플레이어 2', move: '이동', jumpDown: '점프 / 아래', powerHit: '파워 히트', pause: '일시 정지 메뉴', practiceReset: '공 초기화' },
-  audio: { kicker: '표현', title: '오디오 및 그래픽', body: '원작의 개성은 유지하고 운영체제 메뉴는 덜 엽니다.', graphics: '그래픽', bgm: '배경 음악', sfx: '효과음' },
-  language: { kicker: '언어', title: '언어', body: '마우스로 선택하거나 선택 키를 누른 뒤 방향키를 사용하세요.', current: '현재 언어', restartWarning: '언어를 바꾸면 앱이 다시 로드되고 현재 경기가 재시작됩니다.' },
-  about: { kicker: '버전 2.0', title: '아주 합리적인 수준의 엔지니어링', body: 'Pikachu Volleyball에는 제대로 된 Linux 데스크톱판이 없었습니다. 그래서 Santiago Rodríguez가 AppImage와 현대적인 인터페이스, 그리고 절제는 선택 사항이라는 듯한 2.0 로드맵을 더했습니다.', original: '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers와 Satoshi Takenouchi. 이 모든 것의 시작이 된 멋지게 불필요한 고전을 만들어 주셔서 감사합니다.', reverse: '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>JavaScript 리버스 엔지니어링 재구현</strong></a> — Kyutae Lee. 이 Linux판을 가능하게 한 세심한 작업에 감사드립니다.', fork: 'Linux/AppImage 구현 및 2.0 방향: Santiago Rodríguez.', website: 'santiagorodriguez.com 방문', source: 'GitHub 소스 보기', punchline: '전기 쥐 둘. 배구공 하나. Linux가 너무 늦었습니다.' },
-  quit: { kicker: '데스크톱', title: '게임 종료', body: 'AppImage를 닫고 공중의 피카츄가 더 적은 세계로 돌아갑니다.', warning: '현재 경기가 종료됩니다.', action: '지금 종료' },
+  audio: { kicker: '표현', title: '오디오 및 그래픽', body: '', graphics: '그래픽', bgm: '배경 음악', sfx: '효과음' },
+  language: { kicker: '언어', title: '언어', body: '', current: '현재 언어', restartWarning: '언어를 바꾸면 앱이 다시 로드되고 현재 경기가 재시작됩니다.' },
+  quit: { kicker: '데스크톱', title: '게임 종료', body: '', warning: '현재 경기가 종료됩니다.', action: '지금 종료' },
   confirmation: { title: '확실합니까?', accept: '확인', cancel: '취소' },
   hints: { navigate: '이동', select: '선택', back: '뒤로', change: '변경', returnToMenu: '메뉴로 돌아가기' },
   status: { ...EN.status, ready: '게임이 일시 정지되었습니다.', resumed: '경기를 계속합니다.', restarted: '경기를 다시 시작했습니다.', changed: '설정이 적용되었습니다.', defaults: '기본 설정을 복원했습니다.', currentLanguage: '이미 선택된 언어입니다.', practiceScore: '연습 모드에서는 승리 점수를 사용하지 않습니다.', scoreReached: '현재 경기에서 이미 그 점수에 도달했습니다.', quitUnavailable: '종료는 데스크톱 AppImage에서만 사용할 수 있습니다.' },
@@ -259,15 +236,32 @@ const ZH = {
   nav: { continue: '继续', restart: '重新开始比赛', match: '比赛设置', controls: '控制', audio: '音频与画面', language: '语言', about: '关于', quit: '退出' },
   continue: { kicker: '比赛', title: '继续比赛吗？', body: '从暂停的地方继续比赛。', action: '继续比赛', help: 'P · 继续比赛' },
   restart: { kicker: '比赛', title: '重新开始比赛', body: '保留已选设置并重新开始当前对阵。', warning: '比分与回合进度将被清除。', action: '立即重新开始' },
-  match: { kicker: '玩法', title: '比赛设置', body: '这些设置会真正生效，不再只是装饰。', winningScore: '获胜分数', speed: '游戏速度', practice: '练习模式', reset: '恢复默认值' },
+  match: { kicker: '玩法', title: '比赛设置', body: '', winningScore: '获胜分数', speed: '游戏速度', practice: '练习模式', reset: '恢复默认值' },
   controls: { kicker: '输入', title: '控制', body: '选择一个动作并按下想要使用的按键。随时可以恢复默认设置。', player1: '玩家 1', player2: '玩家 2', move: '移动', jumpDown: '跳跃 / 下移', powerHit: '强力击球', pause: '暂停菜单', practiceReset: '重置球' },
-  audio: { kicker: '表现', title: '音频与画面', body: '保留原作个性，同时少打开一些系统菜单。', graphics: '画面', bgm: '背景音乐', sfx: '音效' },
-  language: { kicker: '语言', title: '语言', body: '可用鼠标选择，或按选择键后使用方向键。', current: '当前语言', restartWarning: '切换语言会重新载入应用并重新开始当前比赛。' },
-  about: { kicker: '版本 2.0', title: '完全合理的工程投入', body: 'Pikachu Volleyball 一直没有真正的 Linux 桌面版，于是 Santiago Rodríguez 为它补上了 AppImage、现代界面，以及一份仿佛“适可而止”并不存在的 2.0 路线图。', original: '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers 与 Satoshi Takenouchi。感谢你们创造了这个精彩又毫无必要的经典，一切由此开始。', reverse: '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>JavaScript 逆向工程重实现</strong></a> — Kyutae Lee。感谢这项细致工作，让这个 Linux 版本成为可能。', fork: 'Linux/AppImage 实现与 2.0 方向：Santiago Rodríguez。', website: '访问 santiagorodriguez.com', source: '在 GitHub 查看源码', punchline: '两只电气鼠，一只排球。Linux 早该有了。' },
-  quit: { kicker: '桌面', title: '退出游戏', body: '关闭 AppImage，回到空中皮卡丘更少的世界。', warning: '当前比赛将结束。', action: '立即退出' },
+  audio: { kicker: '表现', title: '音频与画面', body: '', graphics: '画面', bgm: '背景音乐', sfx: '音效' },
+  language: { kicker: '语言', title: '语言', body: '', current: '当前语言', restartWarning: '切换语言会重新载入应用并重新开始当前比赛。' },
+  quit: { kicker: '桌面', title: '退出游戏', body: '', warning: '当前比赛将结束。', action: '立即退出' },
   confirmation: { title: '确定吗？', accept: '确认', cancel: '取消' },
   hints: { navigate: '导航', select: '选择', back: '返回', change: '更改', returnToMenu: '返回菜单' },
   status: { ...EN.status, ready: '游戏已暂停，请选择操作。', resumed: '比赛已继续。', restarted: '比赛已重新开始。', changed: '设置已应用。', defaults: '已恢复默认设置。', currentLanguage: '该语言已经启用。', practiceScore: '练习模式下不使用获胜分数。', scoreReached: '当前比赛已经达到该分数。', quitUnavailable: '退出功能仅在桌面 AppImage 中可用。' },
+};
+
+const JA = {
+  paused: '一時停止', chip: 'Linux 版', trigger: 'メニュー',
+  navigationLabel: 'ポーズメニュー', backAction: '項目に戻る',
+  launcherError: 'メニューを開けませんでした。もう一度お試しください。',
+  nav: { continue: '再開', restart: 'やり直す', match: '試合設定', controls: 'キー設定', audio: '音と画面', language: '言語', about: 'このゲームについて', quit: '終了' },
+  continue: { kicker: '試合', title: '続きを遊ぶ', body: '中断したところから再開します。', action: '再開', help: 'P で再開' },
+  restart: { kicker: '試合', title: '試合をやり直す', body: '設定はそのままで最初から遊びます。', warning: '得点と試合の進行状況がリセットされます。', action: 'やり直す' },
+  match: { kicker: 'ルール', title: '試合設定', body: '', winningScore: '勝利に必要な点数', speed: 'ゲーム速度', practice: '練習モード', reset: '初期設定に戻す' },
+  controls: { kicker: '操作', title: 'キー設定', body: '操作を選び、割り当てたいキーを押してください。', player1: 'プレイヤー 1', player2: 'プレイヤー 2', move: '移動', jumpDown: 'ジャンプ／下', powerHit: 'スマッシュ', pause: '一時停止', practiceReset: '練習をやり直す' },
+  audio: { kicker: '設定', title: '音と画面', body: '', graphics: '画質', bgm: '音楽', sfx: '効果音' },
+  language: { kicker: '設定', title: '言語', body: '', current: '選択中', restartWarning: '言語を変更するとゲームが再読み込みされ、試合が最初から始まります。' },
+  quit: { kicker: '終了', title: 'ゲームを終了', body: '', warning: '現在の試合は終了します。', action: '終了' },
+  confirmation: { title: 'よろしいですか？', accept: '決定', cancel: 'キャンセル' },
+  hints: { navigate: '移動', select: '決定', back: '戻る', change: '変更', returnToMenu: 'メニューに戻る' },
+  status: { ready: '一時停止中です。', resumed: '試合を再開しました。', restarted: '試合をやり直しました。', changed: '設定を変更しました。', defaults: '初期設定に戻しました。', currentLanguage: '選択中の言語です。', practiceScore: '練習中は点数を変更できません。', scoreReached: 'すでにその点数に達しています。', quitUnavailable: '終了はデスクトップ版でのみ使えます。' },
+  values: { on: 'オン', off: 'オフ', sharp: 'くっきり', soft: 'なめらか', stereo: 'ステレオ', mono: 'モノラル', slow: '遅い', medium: '普通', fast: '速い', points: '点' },
 };
 
 const CONTROL_ACTIONS_EN = Object.freeze({
@@ -319,6 +313,19 @@ const CONTROL_ACTIONS_ZH = Object.freeze({
 });
 
 const CONTROL_EDITOR = Object.freeze({
+  ja: {
+    actions: {
+      'p1.left': '左移動', 'p1.right': '右移動', 'p1.up': 'ジャンプ', 'p1.down': '下移動', 'p1.downRight': '右下移動',
+      'p1.powerPrimary': 'スマッシュ', 'p1.powerAlternate': 'スマッシュ（予備）',
+      'p2.left': '左移動', 'p2.right': '右移動', 'p2.up': 'ジャンプ', 'p2.down': '下移動',
+      'p2.powerPrimary': 'スマッシュ', 'p2.powerAlternate': 'スマッシュ（予備）',
+    },
+    change: '変更', resetPlayer1: 'プレイヤー 1 をリセット', resetPlayer2: 'プレイヤー 2 をリセット', resetAll: 'すべてのキーをリセット',
+    captureTitle: '新しいキーを押してください', captureBody: '「{action}」のキーを選択。Esc でキャンセルします。',
+    proposedTitle: 'キー設定の確認', proposedBody: '「{action}」に {key} を割り当てますか？',
+    reserved: '一時停止、戻る、練習リセット用のキーです。', conflict: 'すでに「{action}」に割り当てられています。',
+    saved: 'キーを変更しました。', resetDone: 'キーを初期設定に戻しました。',
+  },
   en: {
     actions: CONTROL_ACTIONS_EN,
     change: 'Change',
@@ -430,77 +437,50 @@ const ABOUT_COPY = Object.freeze({
   en: {
     kicker: 'LINUX EDITION',
     title: 'One more match, years later',
-    body:
-      'As a child, this game meant a great deal to me. Simple, joyful, hard-to-put-down games like this became part of my doorway into the Pokémon world—and the beginning of an affection that never really left.',
-    original:
-      '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers and Satoshi Takenouchi. Thanks for creating the small, unforgettable classic that started it all.',
-    reverse:
-      '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>JavaScript reverse-engineering reimplementation</strong></a> — Kyutae Lee. Thanks for the painstaking work that kept the game alive on the web and made this edition possible.',
+    body: 'I loved this game as a kid. It was one of the first ways I got to know Pokémon. Even now, I finish a match and want to play another.',
     reverseLink: 'JavaScript reverse-engineering reimplementation',
-    fork: 'This edition is simply my way of caring for a game I remember fondly.',
     website: 'Visit santiagorodriguez.com',
     source: 'View source on GitHub',
-    punchline: 'Some childhood games always deserve one more match.',
   },
   'es-ar': {
     kicker: 'EDICIÓN LINUX',
     title: 'Un partido más, tantos años después',
-    body:
-      'De chico, este juego me hacía mucha ilusión. Juegos sencillos, alegres y difíciles de soltar como este fueron parte de mi puerta de entrada al universo Pokémon y el comienzo de un cariño que todavía conservo.',
-    original:
-      '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers y Satoshi Takenouchi. Gracias por crear el pequeño e inolvidable clásico que empezó todo.',
-    reverse:
-      '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>Reimplementación en JavaScript mediante ingeniería inversa</strong></a> — Kyutae Lee. Gracias por el trabajo minucioso que mantuvo vivo el juego en la web e hizo posible esta edición.',
+    body: 'De chico me encantaba este juego. Fue una de las primeras cosas que me engancharon de Pokémon. Todavía hoy termino un partido y quiero jugar otro.',
     reverseLink: 'Reimplementación en JavaScript mediante ingeniería inversa',
-    fork: 'Esta edición es, simplemente, mi manera de cuidar un juego que recuerdo con mucho cariño.',
     website: 'Visitar santiagorodriguez.com',
     source: 'Ver código en GitHub',
-    punchline: 'Hay juegos de la infancia que siempre merecen un partido más.',
   },
   ko: {
     kicker: 'LINUX 에디션',
     title: '세월이 흘러도, 한 경기 더',
-    body:
-      '어릴 적 이 게임은 제게 큰 설렘이었습니다. 이처럼 단순하지만 즐겁고 좀처럼 손을 놓기 힘든 게임들은 포켓몬 세계로 들어가는 문이 되었고, 지금까지 이어지는 애정의 시작이 되었습니다.',
-    original:
-      '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers와 Satoshi Takenouchi. 이 모든 것의 시작이 된 작지만 잊을 수 없는 고전을 만들어 주셔서 감사합니다.',
-    reverse:
-      '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>JavaScript 리버스 엔지니어링 재구현</strong></a> — Kyutae Lee. 웹에서 이 게임을 이어 가고 이번 에디션을 가능하게 한 세심한 작업에 감사드립니다.',
+    body: '어릴 때 이 게임을 정말 좋아했어요. 포켓몬을 좋아하게 된 계기 중 하나였죠. 지금도 한 판 끝나면 또 한 판 하고 싶어요.',
     reverseLink: 'JavaScript 리버스 엔지니어링 재구현',
-    fork: '이 에디션은 좋은 추억으로 간직한 게임을 조심스럽게 돌보는 저만의 작은 방식일 뿐입니다.',
     website: 'santiagorodriguez.com 방문',
     source: 'GitHub 소스 보기',
-    punchline: '어린 시절의 어떤 게임은 언제나 한 경기를 더 할 가치가 있습니다.',
+  },
+  ja: {
+    kicker: 'Linux 版',
+    title: 'もう一試合だけ',
+    body: '子どもの頃、このゲームが大好きでした。ポケモンを好きになったきっかけの一つです。今でも試合が終わると、もう一試合遊びたくなります。',
+    reverseLink: 'リバースエンジニアリングによる JavaScript 版',
+    website: 'santiagorodriguez.com を見る',
+    source: 'GitHub でソースコードを見る',
   },
   zh: {
     kicker: 'LINUX 版本',
     title: '多年以后，再来一局',
-    body:
-      '小时候，这款游戏曾让我满怀期待。这类简单、快乐又让人舍不得放下的游戏，成了我走进宝可梦世界的入口，也开启了一份延续至今的喜爱。',
-    original:
-      '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers 与 Satoshi Takenouchi。感谢你们创造了这个小巧却令人难忘的经典，一切由此开始。',
-    reverse:
-      '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>JavaScript 逆向工程重实现</strong></a> — Kyutae Lee。感谢这项细致工作，让游戏在网页上延续，也让这个版本成为可能。',
+    body: '小时候我特别喜欢玩这个游戏，也是从那时起喜欢上了宝可梦。直到今天，每次打完一局，我都还想再来一局。',
     reverseLink: 'JavaScript 逆向工程重实现',
-    fork: '这个版本只是我珍惜一款童年游戏、认真照看它的一种方式。',
     website: '访问 santiagorodriguez.com',
     source: '在 GitHub 查看源码',
-    punchline: '有些童年游戏，总值得再来一局。',
   },
   ca: {
     kicker: 'EDICIÓ LINUX',
     title: 'Un partit més, tants anys després',
-    body:
-      'De petit, aquest joc em feia molta il·lusió. Jocs senzills, alegres i difícils de deixar com aquest van ser part de la meva porta d’entrada a l’univers Pokémon i l’inici d’un afecte que encara conservo.',
-    original:
-      '<strong>Pikachu Volleyball (1997)</strong> — SACHI SOFT / SAWAYAKAN Programmers i Satoshi Takenouchi. Gràcies per crear el petit clàssic inoblidable que ho va començar tot.',
-    reverse:
-      '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>Reimplementació JavaScript mitjançant enginyeria inversa</strong></a> — Kyutae Lee. Gràcies per la feina minuciosa que va mantenir el joc viu al web i va fer possible aquesta edició.',
+    body: 'De petit m’encantava aquest joc. Va ser una de les coses que em van fer agafar afició a Pokémon. Encara avui acabo un partit i ja en vull jugar un altre.',
     reverseLink: 'Reimplementació JavaScript mitjançant enginyeria inversa',
-    fork: 'Aquesta edició és, simplement, la meva manera de cuidar un joc que recordo amb molt d’afecte.',
     website: 'Visita santiagorodriguez.com',
     source: 'Veure el codi a GitHub',
-    punchline: 'Hi ha jocs de la infància que sempre mereixen un partit més.',
   },
 });
 
@@ -538,7 +518,7 @@ const CATALAN = Object.freeze({
   match: {
     kicker: 'JUGABILITAT',
     title: 'Configuració del partit',
-    body: 'Opcions reals. Cap interruptor decoratiu fingint que treballa.',
+    body: '',
     winningScore: 'Puntuació guanyadora',
     speed: 'Velocitat',
     practice: 'Mode pràctica',
@@ -569,7 +549,7 @@ const CATALAN = Object.freeze({
   language: {
     kicker: 'IDIOMA',
     title: 'Idioma',
-    body: 'Tria amb el ratolí o prem Seleccionar i usa les fletxes.',
+    body: '',
     current: 'Idioma actual',
     restartWarning:
       'Canviar l’idioma recarrega l’aplicació i reinicia el partit actual.',
@@ -578,7 +558,7 @@ const CATALAN = Object.freeze({
   quit: {
     kicker: 'ESCRIPTORI',
     title: 'Sortir del joc',
-    body: 'Tanca l’AppImage i torna a un món amb menys Pikachus volant.',
+    body: '',
     warning: 'El partit actual acabarà.',
     action: 'Sortir ara',
   },
@@ -626,6 +606,7 @@ const THEME_COPY = Object.freeze({
   'es-ar': { label: 'Tema de interfaz', light: 'CLARO', dark: 'OSCURO' },
   ca: { label: 'Tema de la interfície', light: 'CLAR', dark: 'FOSC' },
   ko: { label: '인터페이스 테마', light: '라이트', dark: '다크' },
+  ja: { label: 'テーマ', light: 'ライト', dark: 'ダーク' },
   zh: { label: '界面主题', light: '浅色', dark: '深色' },
 });
 
@@ -634,14 +615,20 @@ const QUICK_REMATCH_COPY = Object.freeze({
   'es-ar': 'Presioná Golpe fuerte para una revancha rápida',
   ca: 'Prem Cop potent per jugar una revenja ràpida',
   ko: '파워 히트 버튼을 누르면 바로 다시 경기할 수 있습니다',
+  ja: 'スマッシュキーでもう一試合',
   zh: '按下强力击球键可快速再来一局',
 });
 
-const BASE_STRINGS = Object.freeze({ en: EN, 'es-ar': ES, ko: KO, zh: ZH });
+const BASE_STRINGS = Object.freeze({ en: EN, 'es-ar': ES, ko: KO, ja: JA, zh: ZH });
 
 function composeMenuStrings(locale, baseStrings) {
   const editor = CONTROL_EDITOR[locale] || CONTROL_EDITOR.en;
-  const about = ABOUT_COPY[locale] || ABOUT_COPY.en;
+  const copy = ABOUT_COPY[locale] || ABOUT_COPY.en;
+  const about = {
+    ...copy,
+    original: '<strong>Pikachu Volleyball (1997)</strong><br>SACHI SOFT / SAWAYAKAN Programmers · Satoshi Takenouchi',
+    reverse: '<a href="https://github.com/gorisanson/pikachu-volleyball" target="_blank" rel="noopener"><strong>' + copy.reverseLink + '</strong></a><br>Kyutae Lee',
+  };
   if (locale === 'ca') {
     return {
       ...baseStrings,

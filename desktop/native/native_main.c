@@ -1374,7 +1374,12 @@ static bool run_self_test(NativeRuntime *state) {
   }
   printf("native_pointer_menu=PASS\n");
 
-  const char *locales[] = {"en", "es-ar", "ca", "ko", "zh"};
+  if (!js_handle_pointer(state, 20.0, 198.0, true, NULL) ||
+      !render_frame(state, false, NULL) || !state->menu_renderer.flags) {
+    fprintf(stderr, "Native language flags failed to load\n");
+    return false;
+  }
+  const char *locales[] = {"en", "es-ar", "ca", "ko", "ja", "zh"};
   for (size_t index = 0; index < sizeof(locales) / sizeof(locales[0]);
        index += 1) {
     if (!js_set_locale(state, locales[index]) ||
@@ -1592,6 +1597,17 @@ static bool render_frame(NativeRuntime *state, bool validate_pixels,
       if (menu->sunset) SDL_SetTextureScaleMode(menu->sunset, SDL_SCALEMODE_NEAREST);
     }
   }
+  bool show_flags = false;
+  if (!menu->flags &&
+      js_object_get_bool(state->context, menu_frame, "showFlags", &show_flags) &&
+      show_flags) {
+    char path[PATH_MAX];
+    int width, height;
+    if (join_path(path, sizeof(path), state->base_path, "assets/language-flags.png")) {
+      menu->flags = load_png_texture(state->renderer, path, &width, &height);
+      if (menu->flags) SDL_SetTextureScaleMode(menu->flags, SDL_SCALEMODE_LINEAR);
+    }
+  }
   bool menu_ok =
       native_accessibility_sync(&state->accessibility, state->context,
                                 menu_frame) &&
@@ -1653,6 +1669,10 @@ static bool dispatch_event(NativeRuntime *state, SDL_Event *event,
       native_accessibility_set_window_focus(&state->accessibility, true);
       return native_audio_set_muted(&state->audio, false);
     case SDL_EVENT_RENDER_DEVICE_RESET:
+      if (state->menu_renderer.flags) {
+        SDL_DestroyTexture(state->menu_renderer.flags);
+        state->menu_renderer.flags = NULL;
+      }
       if (state->menu_renderer.sunset) {
         SDL_DestroyTexture(state->menu_renderer.sunset);
         state->menu_renderer.sunset = NULL;
@@ -1857,6 +1877,7 @@ int main(int argc, char **argv) {
     int was_paused = paused;
     if (menu_input) {
       if (!js_get_int(&state, "isPaused", &paused)) goto failed;
+      if (paused != was_paused && !native_audio_pause_music(&state.audio, paused)) goto failed;
       if (paused || was_paused) dirty = true;
       if (was_paused && !paused) {
         int fps = 0;
@@ -1896,8 +1917,7 @@ int main(int argc, char **argv) {
     }
     if (count == 128) continue;
 
-    // A paused match still needs music refills, but never a redraw for them.
-    Sint32 timeout = state.audio.bgm_playing ? NATIVE_BGM_SERVICE_MS : -1;
+    Sint32 timeout = -1;
     if (!paused) {
       now = SDL_GetTicks();
       if (now >= next_tick) continue;

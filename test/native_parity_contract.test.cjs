@@ -74,7 +74,7 @@ test('native parity freezes semantic actions and power-hit alternates', () => {
 });
 
 test('native parity freezes menu confirm keys and locale normalization', () => {
-  assert.deepEqual(menuModule.SUPPORTED_LOCALES, ['en', 'es-ar', 'ca', 'ko', 'zh']);
+  assert.deepEqual(menuModule.SUPPORTED_LOCALES, ['en', 'es-ar', 'ca', 'ko', 'ja', 'zh']);
   assert.deepEqual(menuModule.MENU_CONFIRM_KEYS, [
     'Enter',
     'KeyZ',
@@ -428,7 +428,7 @@ test('Phase 1 uses the Linux display name while preserving compatibility identit
     /WINDOW_NAME = "Pikachu Volleyball for Linux"/
   );
 
-  for (const locale of ['en', 'es-ar', 'ca', 'ko', 'zh']) {
+  for (const locale of ['en', 'es-ar', 'ca', 'ko', 'ja', 'zh']) {
     const manifest = JSON.parse(read(`src/${locale}/manifest.json`));
     const html = read(`src/${locale}/index.html`);
     assert.equal(manifest.name, productName);

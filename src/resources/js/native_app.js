@@ -82,13 +82,6 @@ function createMenuCommands() {
       resetInputs();
       return true;
     },
-    restartForLocale: () => {
-      const active = requireApplication();
-      active.core.setPaused(false);
-      applyCoreResult(active, active.core.restart());
-      resetInputs();
-      return true;
-    },
     getSettings: () => {
       const active = requireApplication();
       return {
@@ -108,7 +101,6 @@ function createMenuCommands() {
     setControlBinding,
     resetControlBindingScope,
     resetDefaults,
-    isMatchInProgress: () => requireApplication().core.isMatchInProgress(),
     requestPlatformCommand,
     persistLocale: () => {
       requireApplication().preferencesDirty = true;
@@ -117,11 +109,10 @@ function createMenuCommands() {
   });
 }
 
-export function initialize(serializedPreferences = '{}', initialLocale = 'en') {
+export function initialize(serializedPreferences = '{}') {
   const normalized = normalizeNativePreferences(
     serializedPreferences,
-    'light',
-    initialLocale
+    'light'
   );
   const settings = normalized.settings;
   const controlBindings = normalized.controlBindings;

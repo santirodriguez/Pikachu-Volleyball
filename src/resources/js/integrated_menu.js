@@ -13,13 +13,7 @@ const {
 } = menuLogicModule;
 const { formatKeyboardCode } = controlBindingsModule;
 
-const LANGUAGES = Object.freeze([
-  { locale: 'en', label: 'English' },
-  { locale: 'es-ar', label: 'Español' },
-  { locale: 'ca', label: 'Català' },
-  { locale: 'ko', label: '한국어' },
-  { locale: 'zh', label: '中文' },
-]);
+const { LANGUAGES } = menuLogicModule;
 
 const NAV_IDS = Object.freeze([
   'continue',
@@ -101,7 +95,7 @@ export function setUpIntegratedMenu(commands) {
       </div>
       <footer class="pv-menu-footer">
         <div id="pv-menu-hints" class="pv-menu-hints"></div>
-        <p id="pv-menu-status" class="pv-menu-status" role="status" aria-live="polite" aria-atomic="true">${strings.status.ready}</p>
+        <p id="pv-menu-status" class="pv-menu-status is-announcement" role="status" aria-live="polite" aria-atomic="true">${strings.status.ready}</p>
       </footer>
     </div>
     <div
@@ -155,7 +149,9 @@ export function setUpIntegratedMenu(commands) {
   );
 
   function setStatus(message) {
-    if (status !== null) status.textContent = message;
+    if (status === null) return;
+    status.textContent = message;
+    status.classList.toggle('is-announcement', [strings.status.ready, strings.status.changed].includes(message));
   }
 
   function setHints(panelMode = false) {
@@ -289,16 +285,6 @@ export function setUpIntegratedMenu(commands) {
       renderPanel();
     });
 
-    detail.querySelector('[data-command="quit"]')?.addEventListener('click', () => {
-      if (interactionBlocked()) return;
-      showConfirmation(strings.quit.warning, async () => {
-        const didQuit = await commands.quit();
-        if (!didQuit) {
-          closeConfirmation();
-          setStatus(strings.status.quitUnavailable);
-        }
-      });
-    });
   }
 
   function getPanelControls() {
@@ -790,7 +776,7 @@ export function setUpIntegratedMenu(commands) {
     button.addEventListener('click', () => {
       if (interactionBlocked()) return;
       selectNav(index);
-      if (button.dataset.navId === 'continue') activateNavItem();
+      if (['continue', 'quit'].includes(button.dataset.navId)) activateNavItem();
     });
   });
 
@@ -1092,13 +1078,14 @@ function getPanelMarkup(id, strings, settings) {
     )}
       <div class="pv-menu-language-grid">
         ${LANGUAGES.map(
-          ({ locale, label }) => `
+          ({ locale, label }, index) => `
             <button
               type="button"
               data-locale="${locale}"
               class="${locale === settings.locale ? 'is-current' : ''}"
             >
-              <span>${label}</span>
+              <span class="pv-menu-flag" aria-hidden="true" style="background-position-x: ${index * 20}%"></span>
+              <span lang="${locale}">${label}</span>
               ${
                 locale === settings.locale
                   ? `<small>${strings.language.current}</small>`
@@ -1118,8 +1105,6 @@ function getPanelMarkup(id, strings, settings) {
       <div class="pv-menu-about-copy">
         <p>${strings.about.original}</p>
         <p>${strings.about.reverse}</p>
-        <p>${strings.about.fork}</p>
-        <p class="pv-menu-about-punchline">${strings.about.punchline}</p>
       </div>
       <div class="pv-menu-about-links">
         <a class="pv-menu-about-link" href="https://santiagorodriguez.com" target="_blank" rel="noopener">${strings.about.website}</a>
@@ -1133,8 +1118,7 @@ function getPanelMarkup(id, strings, settings) {
       strings.quit.body,
       true
     )}
-      <div class="pv-menu-warning">${strings.quit.warning}</div>
-      <button type="button" class="pv-menu-primary-action pv-menu-danger-action" data-command="quit">${strings.quit.action}</button>`;
+      <div class="pv-menu-warning">${strings.quit.warning}</div>`;
   }
   return '';
 }

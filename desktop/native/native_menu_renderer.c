@@ -124,6 +124,7 @@ static const char *locale_language_tag(const char *locale) {
   if (strcmp(locale, "es-ar") == 0) return "es-AR";
   if (strcmp(locale, "ca") == 0) return "ca";
   if (strcmp(locale, "ko") == 0) return "ko";
+  if (strcmp(locale, "ja") == 0) return "ja";
   if (strcmp(locale, "zh") == 0) return "zh";
   return "en";
 }
@@ -409,6 +410,7 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
   }
 
   const char *primary_label = display_label[0] != '\0' ? display_label : label;
+  bool is_locale = strcmp(kind, "locale") == 0;
   bool is_nav = strcmp(kind, "nav") == 0;
   bool is_modal = strcmp(kind, "modal") == 0;
   bool is_control = strcmp(kind, "control") == 0;
@@ -479,14 +481,22 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
     }
   }
 
+  if (ok && is_locale && menu->flags) {
+    double tile;
+    if (get_double(context, item, "flagIndex", &tile) && tile >= 0 && tile < 6) {
+      SDL_FRect src = {108.0f * (float)tile, 0, 108, 72};
+      SDL_FRect dest = menu_rect(canvas, x + 7, y + (height - 14) / 2, 21, 14);
+      ok = SDL_RenderTexture(renderer, menu->flags, &src, &dest);
+    }
+  }
   if (ok) {
     SDL_Color final_text = disabled ? palette->detail_muted : text_color;
-    float key_width = secondary_label[0] != '\0' ? (is_control ? 48.0f : 72.0f) : 0.0f;
+    float key_width = secondary_label[0] != '\0' ? (is_locale ? 22.0f : is_control ? 48.0f : 72.0f) : 0.0f;
     float label_width = (float)width - key_width - 14.0f;
     if (label_width < 28.0f) label_width = (float)width - 12.0f;
     ok = render_menu_text_box(menu, renderer, canvas, primary_label,
-                              x + (is_nav ? 15 : 6), y + 1,
-                              (int)label_width - (is_nav ? 7 : 0),
+                              x + (is_locale ? 35 : is_nav ? 15 : 6), y + 1,
+                              (int)label_width - (is_locale ? 29 : is_nav ? 7 : 0),
                               font_size, final_text, height - 2);
     if (ok && secondary_label[0] != '\0') {
       float key_x = (float)x + (float)width - key_width - 4.0f;
@@ -668,6 +678,8 @@ void native_menu_renderer_destroy(NativeMenuRenderer *menu) {
   TTF_Font *fallback = (TTF_Font *)menu->fallback_font;
   if (menu->sunset) SDL_DestroyTexture(menu->sunset);
   menu->sunset = NULL;
+  if (menu->flags) SDL_DestroyTexture(menu->flags);
+  menu->flags = NULL;
   if (font) TTF_ClearFallbackFonts(font);
   if (fallback) TTF_CloseFont(fallback);
   if (font) TTF_CloseFont(font);
@@ -771,7 +783,7 @@ bool native_menu_renderer_render(NativeMenuRenderer *menu,
     char *panel_body = get_string(context, frame, "panelBody");
     bool resume = false;
     char *panel_help = get_string(context, frame, "panelHelp");
-    char *status = get_string(context, frame, "status");
+    char *status = get_string(context, frame, "visibleStatus");
     char *navigation_hint = get_string(context, frame, "navigationHint");
 
     if (!product_name || !title || !panel_kicker || !panel_title ||

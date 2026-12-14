@@ -63,6 +63,18 @@ static const NativeStartupMessages kKorean = {
     "마이그레이션한 환경설정을 저장할 수 없습니다.",
 };
 
+static const NativeStartupMessages kJapanese = {
+    "アプリのファイルが見つかりません。",
+    "保存先を初期化できませんでした。",
+    "SDL を初期化できませんでした。",
+    "ゲームウィンドウを開けませんでした。",
+    "描画の設定ができませんでした。",
+    "メニューまたはアクセシビリティ機能を初期化できませんでした。",
+    "ゲームに必要なデータを読み込めませんでした。",
+    "ゲームを初期化できませんでした。",
+    "移行した設定を保存できませんでした。",
+};
+
 static const NativeStartupMessages kChinese = {
     "无法找到应用程序文件。",
     "无法初始化应用程序存储。",
@@ -87,6 +99,7 @@ const char *native_startup_normalize_locale(const char *language) {
   if (starts_with_locale(language, "es")) return "es-ar";
   if (starts_with_locale(language, "ca")) return "ca";
   if (starts_with_locale(language, "ko")) return "ko";
+  if (starts_with_locale(language, "ja")) return "ja";
   if (starts_with_locale(language, "zh")) return "zh";
   return "en";
 }
@@ -96,6 +109,7 @@ static const NativeStartupMessages *messages_for_locale(const char *locale) {
   if (strcmp(normalized, "es-ar") == 0) return &kSpanish;
   if (strcmp(normalized, "ca") == 0) return &kCatalan;
   if (strcmp(normalized, "ko") == 0) return &kKorean;
+  if (strcmp(normalized, "ja") == 0) return &kJapanese;
   if (strcmp(normalized, "zh") == 0) return &kChinese;
   return &kEnglish;
 }
@@ -152,9 +166,9 @@ void native_startup_checkpoint(const char *checkpoint) {
 bool native_startup_self_test(void) {
   static const char *inputs[] = {
       "en_US.UTF-8", "es_AR.UTF-8", "ca_ES.UTF-8", "ko_KR.UTF-8",
-      "zh_CN.UTF-8",
+      "ja_JP.UTF-8", "zh_CN.UTF-8",
   };
-  static const char *expected[] = {"en", "es-ar", "ca", "ko", "zh"};
+  static const char *expected[] = {"en", "es-ar", "ca", "ko", "ja", "zh"};
   for (size_t index = 0; index < sizeof(inputs) / sizeof(inputs[0]); index += 1) {
     const char *locale = native_startup_normalize_locale(inputs[index]);
     const char *message =
