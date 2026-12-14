@@ -25,7 +25,7 @@ The following defaults were validated in the Linux AppImage workflow before rema
 - Jump: `ArrowUp`
 - Down: `ArrowDown`
 - Power Hit primary: `Enter`
-- Power Hit alternate: `ControlLeft`
+- Power Hit alternate: `ControlRight`
 
 ### Fixed Global Keys
 

@@ -75,12 +75,14 @@ These are the defaults. Player controls can be changed from the in-game **Contro
 | Jump | `R` | `↑` |
 | Move down | `V` | `↓` |
 | Down-right shortcut | `F` | — |
-| Power Hit | `Z` or `Left Shift` | `Enter` or `Left Control` |
+| Power Hit | `Z` or `Left Shift` | `Enter` or `Right Control` |
 | Pause menu | `P` | `P` |
 | Practice ball reset | `B` | `B` |
 
-In a solo match, select the game with Enter to play on the right (P2)
-or Z to play on the left (P1). Jump and press Power Hit to spike, or
+Press Enter once during the intro to play on the right against the computer.
+Hold ↓ and press Enter to play together on one keyboard. You can also wait
+for the menu and select a solo match with Z to play on the left.
+Jump and press Power Hit to spike, or
 combine a horizontal direction with Power Hit on the ground to dive.
 
 The keypad Enter key also works for Player 2 unless you assign it elsewhere

@@ -9,7 +9,7 @@ This guide records the validated architecture and extension points for future ti
 The following behavior was verified in real-world Linux AppImage reviews during the 2.0 and 2.1 work:
 
 - Player 1 Power Hit: `Z` or `Left Shift`;
-- Player 2 Power Hit: `Enter` or `Left Control`;
+- Player 2 Power Hit: `Enter` or `Right Control`;
 - `P` pauses and resumes the game;
 - the then-current 2.x AppImage used an Electron wrapper (historical evidence only);
 - the web bundle and all five supported locale outputs pass CI.

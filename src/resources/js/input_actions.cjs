@@ -16,7 +16,7 @@ const INPUT_ACTIONS = Object.freeze({
 const PLAYER_ONE_PRIMARY_POWER_HIT_KEY = 'KeyZ';
 const PLAYER_ONE_ALTERNATE_POWER_HIT_KEY = 'ShiftLeft';
 const PLAYER_TWO_PRIMARY_POWER_HIT_KEY = 'Enter';
-const PLAYER_TWO_ALTERNATE_POWER_HIT_KEY = 'ControlLeft';
+const PLAYER_TWO_ALTERNATE_POWER_HIT_KEY = 'ControlRight';
 const GLOBAL_PAUSE_KEY = 'KeyP';
 
 const DEFAULT_POWER_HIT_ALTERNATES = Object.freeze({

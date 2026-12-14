@@ -240,3 +240,26 @@ test('native sampling keeps both short hits through skipped ticks at every speed
     assert.deepEqual(hits(), [0, 0]);
   }
 });
+
+test('P2 can start from the intro or title animation without overriding the two-player menu', () => {
+  for (const state of [GAME_STATE_IDS.INTRO, GAME_STATE_IDS.MENU]) {
+    for (const yDirection of [0, 1]) {
+      const core = createCore();
+      core.transitionTo(state);
+      core.frameCounter = 42;
+      core.step({ player2: { powerHit: 1, yDirection } });
+      assert.equal(core.getCurrentStateId(), GAME_STATE_IDS.START_OF_NEW_GAME);
+      assert.equal(core.physics.player1.isComputer, yDirection === 0);
+      assert.equal(core.physics.player2.isComputer, false);
+      assert.equal(core.frameCounter, 0);
+    }
+  }
+  const core = createCore();
+  core.transitionTo(GAME_STATE_IDS.MENU);
+  core.frameCounter = 71;
+  core.step({ player2: { yDirection: 1 } });
+  core.step({ player2: { powerHit: 1 } });
+  assert.equal(core.getCurrentStateId(), GAME_STATE_IDS.AFTER_MENU_SELECTION);
+  assert.equal(core.physics.player1.isComputer, false);
+  assert.equal(core.physics.player2.isComputer, false);
+});

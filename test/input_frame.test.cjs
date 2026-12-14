@@ -128,7 +128,7 @@ test('Enter selects the right player and short chords reach the actual spike and
   const { createGameCore } = await import('../src/resources/js/shared_core.js');
   const { getPlayerKeyboardConfig } = require('../src/resources/js/control_bindings.cjs');
   const config = getPlayerKeyboardConfig({}, 2);
-  for (const code of ['Enter', 'NumpadEnter']) {
+  for (const code of ['Enter', 'NumpadEnter', 'ControlRight']) {
     for (const [arrow, expected] of [['ArrowUp', 2], ['ArrowLeft', 3]]) {
       const core = createGameCore();
       const p2 = new InputActionState({
@@ -138,13 +138,11 @@ test('Enter selects the right player and short chords reach the actual spike and
       });
       const states = [new InputActionState({}), p2];
       const tick = () => inputFrameModule.stepWithActionStates(core, states);
-      for (let i = 0; i < 200 && core.getCurrentStateId() !== 'round'; i++) {
-        if (i % 25 === 0) {
-          p2.handleKeyDown(code);
-          p2.handleKeyUp(code);
-        }
-        tick();
-      }
+      p2.handleKeyDown(code);
+      p2.handleKeyUp(code);
+      tick();
+      assert.equal(core.getCurrentStateId(), 'start-of-new-game');
+      for (let i = 0; i < 71; i++) tick();
       assert.equal(core.getCurrentStateId(), 'round');
       assert.equal(core.physics.player2.isComputer, false);
       assert.equal(core.physics.player1.isComputer, true);

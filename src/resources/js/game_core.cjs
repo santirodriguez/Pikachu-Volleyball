@@ -219,6 +219,19 @@ class GameCore {
     return this.finish();
   }
 
+  startFromPlayerTwo(inputs) {
+    // Allow one press from the opening screen. Holding Down or pressing
+    // both players' hit buttons selects local multiplayer instead.
+    this.physics.player1.isComputer =
+      inputs[0].powerHit === 0 && inputs.every((input) => input.yDirection !== 1);
+    this.physics.player2.isComputer = false;
+    this.frameCounter = 0;
+    this.noInputFrameCounter = 0;
+    this.emit('intro.visible', false);
+    this.emit('menu.visible', false);
+    this.transitionTo(GAME_STATE_IDS.START_OF_NEW_GAME);
+  }
+
   runIntro(inputs) {
     if (this.frameCounter === 0) {
       this.emit('intro.visible', true);
@@ -228,7 +241,12 @@ class GameCore {
     this.emit('intro.drawMark', this.frameCounter);
     this.frameCounter += 1;
 
-    if (inputs[0].powerHit === 1 || inputs[1].powerHit === 1) {
+    if (inputs[1].powerHit === 1) {
+      this.startFromPlayerTwo(inputs);
+      return;
+    }
+
+    if (inputs[0].powerHit === 1) {
       this.frameCounter = 0;
       this.emit('intro.visible', false);
       this.transitionTo(GAME_STATE_IDS.MENU);
@@ -242,6 +260,10 @@ class GameCore {
   }
 
   runMenu(inputs) {
+    if (this.frameCounter < 71 && inputs[1].powerHit === 1) {
+      this.startFromPlayerTwo(inputs);
+      return;
+    }
     if (this.frameCounter === 0) {
       this.emit('menu.visible', true);
       this.emit('fade.set', 0);

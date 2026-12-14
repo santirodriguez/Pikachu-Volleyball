@@ -15,7 +15,7 @@ const MENU_CONFIRM_KEYS = Object.freeze([
   'NumpadEnter',
   'KeyZ',
   'ShiftLeft',
-  'ControlLeft',
+  'ControlRight',
 ]);
 
 function wrapIndex(index, length) {

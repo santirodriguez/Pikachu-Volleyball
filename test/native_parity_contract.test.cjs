@@ -55,7 +55,7 @@ test('native parity freezes control schema and recovery keys', () => {
     'p2.up': 'ArrowUp',
     'p2.down': 'ArrowDown',
     'p2.powerPrimary': 'Enter',
-    'p2.powerAlternate': 'ControlLeft',
+    'p2.powerAlternate': 'ControlRight',
   });
 });
 
@@ -69,7 +69,7 @@ test('native parity freezes semantic actions and power-hit alternates', () => {
   ]);
   assert.deepEqual(inputModule.getPowerHitKeyCodes('Enter'), [
     'Enter',
-    'ControlLeft',
+    'ControlRight',
   ]);
 });
 
@@ -80,7 +80,7 @@ test('native parity freezes menu confirm keys and locale normalization', () => {
     'NumpadEnter',
     'KeyZ',
     'ShiftLeft',
-    'ControlLeft',
+    'ControlRight',
   ]);
   assert.equal(menuModule.wrapIndex(-1, 5), 4);
   assert.equal(menuModule.normalizeLocale('es-AR'), 'es-ar');
