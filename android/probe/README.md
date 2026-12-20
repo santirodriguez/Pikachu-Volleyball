@@ -51,7 +51,7 @@ This is an event-driven surface. The count is kept only in memory. It
 does not benchmark continuous rendering, music streaming or gameplay
 latency. Debug logs contain the count, input mask and pause state.
 
-## Touch comparison (optional)
+## Pulse Rally (optional touch practice)
 
 Use the same toolchain and prepared dependencies, plus the locked Node
 dependencies at the repository root. From android/probe, rebuild the JS
@@ -64,21 +64,28 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The separate package suffix
-.touch allows comparison without replacing the initial probe.
+the same touch argument and apksigner. The .rally suffix keeps previous
+probes installed independently. Rebuild the asset after cleaning or
+changing JavaScript. The check runs the deterministic practice scenarios
+and compares the bundled touch traces on Node and QuickJS.
 
-The top button shows the current layout followed by the alternative.
-Switching clears counters and contacts. A uses an eight-way left pad
-with jump on up. B separates jump from movement and supports a slide
-from Jump to Hit. Compare diagonal jumps, jump plus hit, quick reversals
-and down plus hit. The counters report sampled jumps and hits, not raw
-finger contacts or successful in-game moves. Back pauses, a fresh tap
-resumes and a second Back while paused exits. Rotation or cancellation
-clears both controls. The short contact tone is independent of the counters.
+Pulse Rally is an original control exercise with two floating robots.
+It has its own scoring and motion to exercise the input adapter in
+context. It is isolated from production builds. Do not use its timing,
+bot behavior or scoring as a reference for simulation parity.
 
-This is a neutral input fixture. It samples on demand at up to 25 Hz
-using the shared frame converter, without running a match. Call reset on
-cancellation, focus loss or transition before reusing a TouchActions
-instance. Pass stable IDs and pad coordinates normalized to half extents.
-In a match use stepWithActionStates to avoid consuming taps on skipped
-ticks. The app does not select a final layout or measure physical latency.
+- First to five wins. Return a descending ball by positioning the
+  turquoise robot under it. Hit extends reach briefly and speeds the return.
+  A moving gold strip on the opposite floor awards two points.
+- Switch layouts with the blue button at the start or during pause.
+  A uses the pad for jumping. B supports sliding from Jump to Hit.
+  Layout selection lasts for the current session.
+- Pause via the top right button or Back. Back exits from pause.
+  Focus loss, rotation and cancellation clear input. Resume explicitly.
+  Rematch clears scores and keeps the layout. Audio is the probe's
+  contact tone only.
+
+For the host integration, pass stable IDs and normalize coordinates
+relative to pad half extents. Reset contacts on cancellation or focus loss.
+The drill samples the shared frame converter directly. Production hosts
+must use stepWithActionStates to preserve pending taps on skipped ticks.
