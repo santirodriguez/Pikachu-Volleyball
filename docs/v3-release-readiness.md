@@ -131,8 +131,10 @@ Manual workflow dispatch builds a candidate without publishing. An explicitly
 authorized release event must use a tag matching the current package version;
 the final AppImage is rebuilt from that tag rather than promoting an unrelated
 temporary candidate. Package and lock versions must agree, including the lockfile
-root package, and matching release notes and five localized update histories must
-exist. Preserve executable, desktop/icon, storage and historical asset identities
+root package. The release notes and all six localized update histories must
+include the target version. Pull Request Quality checks each language’s page,
+language declaration, manifest and update history, including Japanese.
+Preserve executable, desktop/icon, storage and historical asset identities
 when changing display names.
 
 Neither candidate preparation nor these workflows authorize merge, tag creation,

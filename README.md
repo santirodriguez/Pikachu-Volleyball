@@ -31,7 +31,7 @@
 
 <p align="center">
   <img src="docs/screenshots/native-gameplay.png" alt="A match in the native Linux edition" width="760">
-  <img src="docs/screenshots/native-menu.png" alt="Native pause menu with keyboard hints and grouped actions" width="760">
+  <img src="docs/screenshots/native-menu.png" alt="Pause menu with a pixel-art sunset and P / Esc shortcuts" width="760">
 </p>
 
 [How we captured the game, pause menu and restart dialog](docs/screenshots/README.md)
@@ -87,8 +87,12 @@ combine a horizontal direction with Power Hit on the ground to dive.
 
 The keypad Enter key also works for Player 2 unless you assign it elsewhere
 or replace Enter. You can restore either player's defaults in Controls.
-Music pauses with the match. On Linux, changing the menu language keeps
-the current score and position. English is the default on first launch.
+Press P or Esc to pause and resume. Esc also backs out of a submenu or cancels
+a dialog. Music pauses with the match and picks up where it stopped.
+
+On Linux, changing the language keeps the score and position. English is the
+default on first launch. In About, you can open a link in your browser or copy
+its address.
 
 ## Web / PWA
 

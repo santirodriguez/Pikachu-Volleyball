@@ -1,33 +1,32 @@
-# Native screenshots
+# Linux screenshots
 
-[Pause menu](native-menu.png) and [restart confirmation](native-confirmation.png)
-show the Linux interface in English with the dark theme. Cancel has initial focus.
+[Match](native-gameplay.png) · [Pause menu](native-menu.png) · [Restart confirmation](native-confirmation.png)
 
-![Restart confirmation](native-confirmation.png)
+![Restart confirmation with Cancel selected](native-confirmation.png)
 
-## Menu captures
+## Capture source
 
-The native host came from [build A](https://github.com/santirodriguez/Pikachu-Volleyball/actions/runs/49161104272)
-at `391720b19a0d3bc41adc21df889182bc25f3b1b4`, artifact `16695512742`.
-The AppImage SHA-256 was `a6f68f6b5c44b620ecfe8993e9d39b40dd6124f1ccea2625867607cfccd14b3d`.
+All three frames came from the same 3.0.2 Linux x86_64 AppImage.
+[Build A](https://github.com/santirodriguez/Pikachu-Volleyball/actions/runs/50640472018/artifacts/17372201716)
+used [commit c09e421](https://github.com/santirodriguez/Pikachu-Volleyball/commit/c09e4216926338e6020d877190b2567ee3dc6740).
 
-Run the extracted AppRun with `--self-test`, isolated preferences, SDL dummy
-video and audio drivers and software rendering. Set `PV_NATIVE_MENU_FRAMEBUFFER_PATH`
-and `PV_NATIVE_MENU_MODAL_FRAMEBUFFER_PATH` to separate BMP paths. Encode the
-1024×720 frames as RGB PNG without changing the pixels.
+AppImage SHA-256
 
-## Gameplay capture
+`a33f66d03c608b5940852030ffb457d36e194df475f2ec958b28453a7494d503`
 
-The [match](native-gameplay.png) retains the earlier court capture from
-[build 36367290415](https://github.com/santirodriguez/Pikachu-Volleyball/actions/runs/36367290415),
-source `440a5a64d241e826776c52af603e4ef3150567e5`, artifact `10947293861`.
-The extracted host used the 3.0.1 candidate bundle. Synthetic SDL key events
-advanced through the intro and mode selection to a real match.
+## Capture method
 
-| Component | SHA-256 |
-|---|---|
-| Gameplay host | `bda96e99b401b1d4d7e0543786b45eb50a172e827d68110502e05b4a95d5c0ca` |
-| Gameplay bundle | `282718d6e4fde747298fd97530b7fc518a9838a8e021ac87995a5e4767a745be` |
+Run the extracted AppRun with SDL dummy video and audio drivers and software
+rendering. Use a fresh, disposable `PV_NATIVE_PREFS_DIR` for each run.
+The self-test writes settings that can affect subsequent runs.
 
-These software-rendered frames document the interface. Device audio, window
-management and screen readers require [separate checks](../v3-manual-qa.md).
+- **Match.** Send Enter during the intro to start solo play on the right.
+  Read the renderer immediately before presentation during the first rally.
+  The ball position can vary between runs.
+- **Menu and dialog.** Run `--self-test` with `PV_NATIVE_MENU_FRAMEBUFFER_PATH`
+  and `PV_NATIVE_MENU_MODAL_FRAMEBUFFER_PATH` set to separate BMP paths.
+  The self-test opens the English dark theme and selects Cancel by default.
+
+Encode each 1024 × 720 frame as RGB PNG without scaling or retouching.
+For device audio, window management and screen readers, see the
+[manual checks](../v3-manual-qa.md).
