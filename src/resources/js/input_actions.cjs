@@ -65,10 +65,10 @@ function isEditableTarget(target) {
   );
 }
 
-function shouldHandlePauseShortcut(event) {
+function shouldHandlePauseShortcut(event, menuOpen = false) {
   return Boolean(
     event &&
-      event.code === GLOBAL_PAUSE_KEY &&
+      (event.code === GLOBAL_PAUSE_KEY || (!menuOpen && event.code === 'Escape')) &&
       event.repeat !== true &&
       !isEditableTarget(event.target)
   );

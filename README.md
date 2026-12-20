@@ -76,7 +76,7 @@ These are the defaults. Player controls can be changed from the in-game **Contro
 | Move down | `V` | `↓` |
 | Down-right shortcut | `F` | — |
 | Power Hit | `Z` or `Left Shift` | `Enter` or `Right Control` |
-| Pause menu | `P` | `P` |
+| Pause menu | P or Esc | P or Esc |
 | Practice ball reset | `B` | `B` |
 
 Press Enter once during the intro to play on the right against the computer.

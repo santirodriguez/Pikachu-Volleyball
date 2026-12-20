@@ -87,6 +87,8 @@ chmod +x "$candidate"
 - [ ] BGM plays normally.
 - [ ] Pause music mid-phrase and resume from the same position. Repeat with music off.
 - [ ] Both Enter keys hit for P2 until explicitly reassigned.
+- [ ] Open pause with Esc on first use and again after resuming with P.
+      Hold Esc in a dialog or key capture. Only the top layer should close.
 - [ ] Click Quit once, verify Cancel has focus, then press Escape to return.
 - [ ] Switch to Japanese during a paused Linux match. Check flags, score and position.
 - [ ] BGM Off mutes music.
@@ -112,6 +114,9 @@ Open each supported locale and inspect gameplay plus the pause/menu surface:
 
 ### External links and security-facing behavior
 
+- [ ] On Linux, click each About link and compare its destination with Copy URL.
+      Check keyboard navigation across both columns. With both desktop openers
+      unavailable, verify localized feedback and resume the match.
 - [ ] Expected About/external links open through the system browser.
 - [ ] Unexpected navigation is not exposed through normal UI.
 - [ ] No shell/terminal window is launched by normal link actions.

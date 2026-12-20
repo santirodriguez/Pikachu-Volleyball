@@ -378,6 +378,10 @@ export function requestPlatformCommand(command) {
   return true;
 }
 
+export function reportLinkStatus(key) {
+  requireApplication().menuState.reportLinkStatus(key);
+}
+
 export function drainPlatformCommands() {
   const active = requireApplication();
   const commands = active.platformCommands.map((command) => ({ ...command }));

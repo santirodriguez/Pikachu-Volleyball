@@ -524,6 +524,11 @@ html.integrated-menu-enabled #game-canvas-container {
   font-weight: 900;
 }
 
+.pv-menu-about-copy a::after,
+.pv-menu-about-link::after {
+  content: " ↗";
+}
+
 .pv-menu-about-links {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

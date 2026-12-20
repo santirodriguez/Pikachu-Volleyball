@@ -284,6 +284,7 @@ cat > "$APPDIR/AppRun" <<'APP_RUN'
 #!/usr/bin/env bash
 set -euo pipefail
 APPDIR="$(cd "$(dirname "$0")" && pwd)"
+export PV_HOST_LD_LIBRARY_PATH="${LD_LIBRARY_PATH-}"
 export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec "$APPDIR/usr/bin/pikachu-volleyball-native" "$@"
 APP_RUN

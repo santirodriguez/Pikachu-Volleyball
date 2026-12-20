@@ -791,6 +791,10 @@ export function setUpIntegratedMenu(commands) {
   window.addEventListener(
     'keydown',
     (event) => {
+      if (event.code === 'Escape' && event.repeat) {
+        consumeMenuEvent(event);
+        return;
+      }
       if (mode === 'capture') {
         consumeMenuEvent(event);
         handleControlCaptureKey(event);
@@ -803,7 +807,7 @@ export function setUpIntegratedMenu(commands) {
         return;
       }
 
-      if (shouldHandlePauseShortcut(event)) {
+      if (shouldHandlePauseShortcut(event, !overlay.hidden)) {
         consumeMenuEvent(event);
         if (overlay.hidden) {
           openMenu();
@@ -1036,7 +1040,7 @@ function getPanelMarkup(id, strings, settings) {
           <button type="button" data-control-reset="player2">${strings.controls.resetPlayer2}</button>
           <button type="button" data-control-reset="all">${strings.controls.resetAll}</button>
         </div>
-        <p class="pv-control-fixed-keys"><strong>P</strong> — ${strings.controls.pause} · <strong>B</strong> — ${strings.controls.practiceReset}</p>
+        <p class="pv-control-fixed-keys"><strong>P / Esc</strong> — ${strings.controls.pause} · <strong>B</strong> — ${strings.controls.practiceReset}</p>
       </div>`;
   }
   if (id === 'audio') {

@@ -143,7 +143,7 @@ test('reset clears held keys and edge history', () => {
   assert.equal(snapshot.pressed[INPUT_ACTIONS.POWER_HIT], false);
 });
 
-test('handles P as a non-repeating global pause shortcut', () => {
+test('handles P and in-game Escape as a non-repeating global pause shortcut', () => {
   assert.equal(
     shouldHandlePauseShortcut({ code: GLOBAL_PAUSE_KEY, repeat: false }),
     true
@@ -154,6 +154,12 @@ test('handles P as a non-repeating global pause shortcut', () => {
   );
   assert.equal(
     shouldHandlePauseShortcut({ code: 'Escape', repeat: false }),
+    true
+  );
+  assert.equal(shouldHandlePauseShortcut({ code: 'Escape' }, true), false);
+  assert.equal(shouldHandlePauseShortcut({ code: 'Escape', repeat: true }), false);
+  assert.equal(
+    shouldHandlePauseShortcut({ code: 'Escape', target: { tagName: 'INPUT' } }),
     false
   );
 });

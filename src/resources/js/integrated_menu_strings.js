@@ -24,7 +24,7 @@ const EN = {
     title: 'Ready to play?',
     body: 'Pick up where you left off.',
     action: 'Resume match',
-    help: 'P · Resume',
+    help: 'P / Esc · Resume',
   },
   restart: {
     question: 'Restart the match?',
@@ -138,7 +138,7 @@ const ES = {
     title: '¿Seguimos?',
     body: 'La partida sigue donde la dejaste.',
     action: 'Volver al partido',
-    help: 'P · Volver al juego',
+    help: 'P / Esc · Volver al juego',
   },
   restart: {
     question: '¿Reiniciar el partido?',
@@ -217,7 +217,7 @@ const KO = {
   backAction: '메뉴 항목으로 돌아가기',
   launcherError: '메뉴를 열 수 없습니다. 다시 시도하세요.',
   nav: { continue: '계속', restart: '경기 다시 시작', match: '경기 설정', controls: '조작', audio: '오디오 및 그래픽', language: '언어', about: '정보', quit: '종료' },
-  continue: { kicker: '경기', title: '계속할까요?', body: '멈춘 곳에서 경기를 이어갑니다.', action: '경기 계속', help: 'P · 경기 계속' },
+  continue: { kicker: '경기', title: '계속할까요?', body: '멈춘 곳에서 경기를 이어갑니다.', action: '경기 계속', help: 'P / Esc · 경기 계속' },
   restart: { question: '경기를 다시 시작할까요?', kicker: '경기', title: '경기 다시 시작', body: '선택한 옵션을 유지한 채 현재 대전을 처음부터 시작합니다.', warning: '점수와 라운드 진행 상황이 초기화됩니다.', action: '지금 다시 시작' },
   match: { kicker: '게임플레이', title: '경기 설정', body: '', winningScore: '승리 점수', speed: '게임 속도', practice: '연습 모드', reset: '기본값 복원' },
   controls: { kicker: '입력', title: '조작', body: '동작을 선택하고 원하는 키를 누르세요. 언제든 기본 설정으로 되돌릴 수 있습니다.', player1: '플레이어 1', player2: '플레이어 2', move: '이동', jumpDown: '점프 / 아래', powerHit: '파워 히트', pause: '일시 정지 메뉴', practiceReset: '공 초기화' },
@@ -238,7 +238,7 @@ const ZH = {
   backAction: '返回菜单栏目',
   launcherError: '无法打开菜单。请重试。',
   nav: { continue: '继续', restart: '重新开始比赛', match: '比赛设置', controls: '控制', audio: '音频与画面', language: '语言', about: '关于', quit: '退出' },
-  continue: { kicker: '比赛', title: '继续比赛吗？', body: '从暂停的地方继续比赛。', action: '继续比赛', help: 'P · 继续比赛' },
+  continue: { kicker: '比赛', title: '继续比赛吗？', body: '从暂停的地方继续比赛。', action: '继续比赛', help: 'P / Esc · 继续比赛' },
   restart: { question: '重新开始比赛？', kicker: '比赛', title: '重新开始比赛', body: '保留已选设置并重新开始当前对阵。', warning: '比分与回合进度将被清除。', action: '立即重新开始' },
   match: { kicker: '玩法', title: '比赛设置', body: '', winningScore: '获胜分数', speed: '游戏速度', practice: '练习模式', reset: '恢复默认值' },
   controls: { kicker: '输入', title: '控制', body: '选择一个动作并按下想要使用的按键。随时可以恢复默认设置。', player1: '玩家 1', player2: '玩家 2', move: '移动', jumpDown: '跳跃 / 下移', powerHit: '强力击球', pause: '暂停菜单', practiceReset: '重置球' },
@@ -255,7 +255,7 @@ const JA = {
   navigationLabel: 'ポーズメニュー', backAction: '項目に戻る',
   launcherError: 'メニューを開けませんでした。もう一度お試しください。',
   nav: { continue: '再開', restart: 'やり直す', match: '試合設定', controls: 'キー設定', audio: '音と画面', language: '言語', about: 'このゲームについて', quit: '終了' },
-  continue: { kicker: '試合', title: '続きを遊ぶ', body: '中断したところから再開します。', action: '再開', help: 'P で再開' },
+  continue: { kicker: '試合', title: '続きを遊ぶ', body: '中断したところから再開します。', action: '再開', help: 'P / Esc で再開' },
   restart: { question: '試合をやり直しますか？', kicker: '試合', title: '試合をやり直す', body: '設定はそのままで最初から遊びます。', warning: '得点と試合の進行状況がリセットされます。', action: 'やり直す' },
   match: { kicker: 'ルール', title: '試合設定', body: '', winningScore: '勝利に必要な点数', speed: 'ゲーム速度', practice: '練習モード', reset: '初期設定に戻す' },
   controls: { kicker: '操作', title: 'キー設定', body: '操作を選び、割り当てたいキーを押してください。', player1: 'プレイヤー 1', player2: 'プレイヤー 2', move: '移動', jumpDown: 'ジャンプ／下', powerHit: 'スマッシュ', pause: '一時停止', practiceReset: '練習をやり直す' },
@@ -510,7 +510,7 @@ const CATALAN = Object.freeze({
     title: 'Seguim?',
     body: 'La partida continua on la vas deixar.',
     action: 'Torna al partit',
-    help: 'P · Reprèn la partida',
+    help: 'P / Esc · Reprèn la partida',
   },
   restart: {
     question: 'Vols reiniciar el partit?',
@@ -649,10 +649,20 @@ function composeMenuStrings(locale, baseStrings) {
   };
 }
 
+const LINK_COPY = {
+  en: { copy: 'Copy URL', copied: 'Link copied.', failed: 'Could not open. Try Copy URL.', copyFailed: 'Could not copy link.', opening: 'Opening link…' },
+  'es-ar': { copy: 'Copiar URL', copied: 'Enlace copiado.', failed: 'No se pudo abrir. Probá copiar la URL.', copyFailed: 'No se pudo copiar el enlace.', opening: 'Abriendo enlace…' },
+  ca: { copy: 'Copia URL', copied: 'Enllaç copiat.', failed: 'No s’ha obert. Prova de copiar la URL.', copyFailed: 'No s’ha pogut copiar l’enllaç.', opening: 'Obrint l’enllaç…' },
+  ko: { copy: '주소 복사', copied: '주소를 복사했습니다.', failed: '열 수 없습니다. 주소를 복사해 보세요.', copyFailed: '주소를 복사할 수 없습니다.', opening: '링크 여는 중…' },
+  ja: { copy: 'URLをコピー', copied: 'URLをコピーしました。', failed: '開けません。URLをコピーしてください。', copyFailed: 'コピーできませんでした。', opening: 'リンクを開いています…' },
+  zh: { copy: '复制链接', copied: '已复制链接。', failed: '无法打开，请尝试复制链接。', copyFailed: '无法复制链接。', opening: '正在打开链接…' },
+};
+
 export function getIntegratedMenuStrings(locale) {
   const baseStrings = BASE_STRINGS[locale] || EN;
   return {
     ...composeMenuStrings(locale, baseStrings),
+    links: LINK_COPY[locale] || LINK_COPY.en,
     theme: THEME_COPY[locale] || THEME_COPY.en,
     quickRematchHint: QUICK_REMATCH_COPY[locale] || QUICK_REMATCH_COPY.en,
   };

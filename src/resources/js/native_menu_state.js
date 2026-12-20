@@ -548,6 +548,12 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
               ? copy.about.source
               : copy.about.reverseLink,
         });
+        definitions.push({
+          id: 'copy:' + link.id,
+          kind: 'copy-link',
+          url: link.url,
+          label: copy.links.copy + ' (' + link.url + ')',
+        });
       }
     }
 
@@ -614,6 +620,16 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
         itemIndex = 0;
       }
 
+      if (id === 'about') {
+        const copyButton = definition.kind === 'copy-link';
+        layout = {
+          x: copyButton ? 346 : 158,
+          width: copyButton ? 64 : 182,
+          y: 102, step: 40, height: 29,
+        };
+        itemIndex = Math.floor(index / 2);
+      }
+
       return createItem({
         nodeId: 1000 + index,
         id: definition.id,
@@ -625,7 +641,7 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
         hovered: hoveredNodeId === 1000 + index,
         meta: {
           ...definition,
-          displayLabel: definition.label,
+          displayLabel: definition.kind === 'copy-link' ? copy.links.copy : definition.label,
           secondaryLabel: valueLabel && definition.kind === 'locale' ? '✓' : valueLabel,
           groupLabel,
         },
@@ -710,7 +726,8 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
       showFlags: visible && currentNavId() === 'language',
       showSunset: visible && currentNavId() === 'continue',
       panelHelp: section.help || '',
-      visibleStatus: [copy.status.ready, copy.status.changed].includes(status) ? '' : status,
+      visibleStatus: [copy.status.ready, copy.status.changed].includes(status) ||
+        (currentNavId() !== 'about' && Object.values(copy.links).includes(status)) ? '' : status,
       status: status || copy.status.ready,
       navigationHint:
         mode === 'panel'
@@ -766,9 +783,9 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
       status = strings().controls.resetDone;
     } else if (item.kind === 'locale') {
       updateLocale(item.locale);
-    } else if (item.kind === 'link') {
+    } else if (item.kind === 'link' || item.kind === 'copy-link') {
       commands.requestPlatformCommand({
-        type: 'openUrl',
+        type: item.kind === 'link' ? 'openUrl' : 'copyUrl',
         url: item.url,
       });
     }
@@ -826,6 +843,7 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
   function handleKey(code, isDown, repeat = false, shiftKey = false) {
     if (typeof code !== 'string' || code.length === 0) return false;
 
+    if (code === 'Escape' && repeat) return true;
     if (mode === 'capture' && isDown) {
       return handleCaptureKey(code, repeat);
     }
@@ -834,7 +852,7 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
       return true;
     }
 
-    if (code === 'KeyP') {
+    if (code === 'KeyP' || (!visible && code === 'Escape')) {
       if (!isDown || repeat) return true;
       if (visible) close(true);
       else open();
@@ -852,12 +870,14 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
     if (mode === 'panel') {
       const items = buildPanelItems();
       if (code === 'ArrowDown') {
-        panelIndex = wrapIndex(panelIndex + 1, items.length);
+        panelIndex = wrapIndex(panelIndex + (currentNavId() === 'about' ? 2 : 1), items.length);
       } else if (code === 'ArrowUp') {
-        panelIndex = wrapIndex(panelIndex - 1, items.length);
+        panelIndex = wrapIndex(panelIndex - (currentNavId() === 'about' ? 2 : 1), items.length);
       } else if (code === 'ArrowLeft' || code === 'ArrowRight') {
         const item = items[panelIndex];
-        if (item?.kind === 'setting') {
+        if (currentNavId() === 'about') {
+          panelIndex ^= 1;
+        } else if (item?.kind === 'setting') {
           activatePanelItem(item, code === 'ArrowRight' ? 1 : -1);
         } else if (item?.kind === 'locale') {
           panelIndex = wrapIndex(
@@ -1019,6 +1039,15 @@ export function createNativeMenuState(commands, initialLocale = 'en') {
     getLocale: () => locale,
     getQuickRematchHint: () => strings().quickRematchHint,
     setLocale,
+    reportLinkStatus(key) {
+      if (!visible || currentNavId() !== 'about') return;
+      const copy = strings();
+      if (key === 'done') {
+        if (status === copy.links.opening) status = copy.status.ready;
+      } else {
+        status = copy.links[key];
+      }
+    },
     isVisible: () => visible,
   });
 }

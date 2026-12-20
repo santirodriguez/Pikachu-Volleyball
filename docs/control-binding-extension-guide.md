@@ -29,7 +29,7 @@ The following defaults were validated in the Linux AppImage workflow before rema
 
 ### Fixed Global Keys
 
-- Pause menu: `KeyP`
+- Pause menu: KeyP or Escape during play. Escape backs out one level inside the menu.
 - Practice ball reset: `KeyB`
 - Menu back and cancellation: `Escape`
 

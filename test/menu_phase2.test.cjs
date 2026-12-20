@@ -362,3 +362,55 @@ test('native language switches in place, and one click on Quit offers Cancel', (
   assert.equal(menu.getFrame().modal, null);
   assert.equal(commands.events.quit, 0);
 });
+
+test('Escape pauses, ignores repeats and backs out one level at a time', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  const menu = createNativeMenuState(createCommands().api, 'en');
+  const key = (code, repeat = false) => menu.handleKey(code, true, repeat);
+  key('Escape');
+  assert.equal(menu.isVisible(), true);
+  key('ArrowDown');
+  key('Enter');
+  assert.ok(menu.getFrame().modal);
+  key('Escape');
+  key('Escape', true);
+  assert.equal(menu.getFrame().modal, null);
+  assert.equal(menu.isVisible(), true);
+  key('Escape');
+  key('Escape', true);
+  assert.equal(menu.isVisible(), false);
+});
+
+test('About routes every open and copy button to its own URL in all languages', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  const urls = [
+    'https://santiagorodriguez.com',
+    'https://github.com/santirodriguez/pikachu-volleyball',
+    'https://github.com/gorisanson/pikachu-volleyball',
+  ];
+  const errors = new Set();
+  for (const locale of ['en', 'es-ar', 'ca', 'ko', 'ja', 'zh']) {
+    const commands = createCommands();
+    const calls = [];
+    commands.api.requestPlatformCommand = (command) => calls.push(command);
+    const menu = createNativeMenuState(commands.api, locale);
+    menu.open();
+    for (const code of ['ArrowUp', 'ArrowUp', 'Enter', 'ArrowRight', 'ArrowDown']) {
+      menu.handleKey(code, true);
+    }
+    const items = menu.getFrame().panelItems;
+    assert.equal(items.length, 6);
+    assert.equal(items[3].focused, true);
+    for (const item of items) {
+      menu.handlePointer(item.x + item.width / 2, item.y + item.height / 2, true);
+    }
+    assert.deepEqual(calls, urls.flatMap((url) => [
+      { type: 'openUrl', url }, { type: 'copyUrl', url },
+    ]));
+    menu.reportLinkStatus('failed');
+    errors.add(menu.getFrame().visibleStatus);
+    menu.reportLinkStatus('copied');
+    assert.ok(menu.getFrame().visibleStatus);
+  }
+  assert.equal(errors.size, 6);
+});

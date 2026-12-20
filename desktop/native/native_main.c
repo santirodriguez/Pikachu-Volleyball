@@ -9,6 +9,9 @@
 #include "native_startup.h"
 
 #include <errno.h>
+#include <spawn.h>
+
+extern char **environ;
 #include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -43,6 +46,9 @@ typedef struct NativeRuntime {
   NativeAudio audio;
   NativeMenuRenderer menu_renderer;
   NativeAccessibility accessibility;
+  pid_t opener;
+  bool using_gio;
+  char pending_url[256];
 } NativeRuntime;
 
 static bool render_frame(NativeRuntime *state, bool validate_pixels,
@@ -648,6 +654,54 @@ static bool is_allowed_external_url(const char *url) {
   return false;
 }
 
+// Desktop helpers need host libraries, not the AppImage's bundled ABI.
+static bool launch_opener(NativeRuntime *state, bool gio) {
+  char *xdg_args[] = {"xdg-open", state->pending_url, NULL};
+  char *gio_args[] = {"gio", "open", state->pending_url, NULL};
+  char **args = gio ? gio_args : xdg_args;
+  size_t count = 0;
+  while (environ[count]) ++count;
+  char **env = calloc(count + 1, sizeof(*env));
+  if (!env) return false;
+  const char *host = getenv("PV_HOST_LD_LIBRARY_PATH");
+  size_t used = 0;
+  for (size_t i = 0; i < count; ++i) {
+    if (host && !strncmp(environ[i], "LD_LIBRARY_PATH=", 16)) continue;
+    if (!strncmp(environ[i], "PV_HOST_LD_LIBRARY_PATH=", 24)) {
+      if (host && *host) env[used++] = environ[i] + 8; // Strip PV_HOST_.
+      continue;
+    }
+    env[used++] = environ[i];
+  }
+  pid_t pid;
+  int error = posix_spawnp(&pid, args[0], NULL, NULL, args, env);
+  free(env);
+  if (error != 0) return false;
+  state->opener = pid;
+  state->using_gio = gio;
+  return true;
+}
+
+static bool link_status(NativeRuntime *state, const char *key) {
+  JSValue arg = JS_NewString(state->context, key);
+  JSValueConst args[] = {arg};
+  bool ok = call_api(state, "reportLinkStatus", 1, args, NULL);
+  JS_FreeValue(state->context, arg);
+  return ok;
+}
+
+static bool poll_opener(NativeRuntime *state, bool *dirty) {
+  if (!state->opener) return true;
+  int status;
+  pid_t done = waitpid(state->opener, &status, WNOHANG);
+  if (!done || (done < 0 && errno == EINTR)) return true;
+  state->opener = 0;
+  bool success = done > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+  if (!success && !state->using_gio && launch_opener(state, true)) return true;
+  *dirty = true;
+  return link_status(state, success ? "done" : "failed");
+}
+
 static bool process_platform_commands(NativeRuntime *state, bool *quit_out,
                                       bool dry_run) {
   JSValue commands;
@@ -671,13 +725,19 @@ static bool process_platform_commands(NativeRuntime *state, bool *quit_out,
                               sizeof(type));
     if (ok && strcmp(type, "quit") == 0) {
       if (quit_out) *quit_out = true;
-    } else if (ok && strcmp(type, "openUrl") == 0) {
+    } else if (ok && (!strcmp(type, "openUrl") || !strcmp(type, "copyUrl"))) {
       char url[256];
       ok = js_object_get_string(state->context, command, "url", url,
                                 sizeof(url)) &&
            is_allowed_external_url(url);
       if (ok && !dry_run) {
-        ok = SDL_OpenURL(url);
+        if (!strcmp(type, "copyUrl")) {
+          ok = link_status(state, SDL_SetClipboardText(url) ? "copied" : "copyFailed");
+        } else if (!state->opener) {
+          SDL_strlcpy(state->pending_url, url, sizeof(state->pending_url));
+          bool started = launch_opener(state, false) || launch_opener(state, true);
+          ok = link_status(state, started ? "opening" : "failed");
+        }
       }
     } else if (ok) {
       fprintf(stderr, "Unknown native platform command: %s\n", type);
@@ -1207,8 +1267,9 @@ static bool run_self_test(NativeRuntime *state) {
       !js_handle_key(state, "Escape", false, false) ||
       !process_platform_commands(state, &escape_requested_quit, true) ||
       escape_requested_quit ||
-      !js_handle_key(state, "KeyP", true, false) ||
-      !js_handle_key(state, "KeyP", false, false) ||
+      !js_handle_key(state, "Escape", true, true) ||
+      !js_get_string(state, "getStateJson", json, sizeof(json)) ||
+      !contains(json, "\"paused\":true") ||
       !js_handle_key(state, "Escape", true, false) ||
       !js_handle_key(state, "Escape", false, false) ||
       !js_get_string(state, "getStateJson", json, sizeof(json)) ||
@@ -1753,7 +1814,7 @@ int main(int argc, char **argv) {
   native_startup_checkpoint("sdl");
 
   if (!SDL_CreateWindowAndRenderer(kWindowTitle, WINDOW_WIDTH, WINDOW_HEIGHT,
-                                   SDL_WINDOW_RESIZABLE, &state.window,
+                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, &state.window,
                                    &state.renderer)) {
     native_startup_report_error(startup_locale, NATIVE_STARTUP_ERROR_WINDOW,
                                 SDL_GetError(), NULL);
@@ -1905,6 +1966,7 @@ int main(int argc, char **argv) {
           !persist_preferences_if_dirty(&state)) goto failed;
     }
 
+    if (!poll_opener(&state, &dirty)) goto failed;
     if (!process_platform_commands(&state, &quit, false)) goto failed;
     if (quit) break;
     if (!native_audio_pump(&state.audio)) goto failed;
@@ -1924,6 +1986,7 @@ int main(int argc, char **argv) {
       if (now >= next_tick) continue;
       timeout = (Sint32)(next_tick - now);
     }
+    if (state.opener && (timeout < 0 || timeout > 150)) timeout = 150;
     // NULL leaves the wake event queued for the single dispatch path above.
     if (measure) ++waits;
     SDL_WaitEventTimeout(NULL, timeout);

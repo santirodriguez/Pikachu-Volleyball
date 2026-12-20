@@ -313,6 +313,8 @@ static bool render_menu_text_box(NativeMenuRenderer *menu, SDL_Renderer *rendere
   if (center) {
     destination.x += (physical_wrap - destination.w) * 0.5f;
   }
+  destination.x = SDL_roundf(destination.x);
+  destination.y = SDL_roundf(destination.y);
   bool ok = SDL_RenderTexture(renderer, texture, NULL, &destination);
   SDL_DestroyTexture(texture);
   SDL_DestroySurface(surface);
@@ -356,6 +358,8 @@ static bool render_logical_centered_text(NativeMenuRenderer *menu,
       (float)surface->w,
       (float)surface->h,
   };
+  destination.x = SDL_roundf(destination.x);
+  destination.y = SDL_roundf(destination.y);
   bool ok = SDL_RenderTexture(renderer, texture, NULL, &destination);
   SDL_DestroyTexture(texture);
   SDL_DestroySurface(surface);
@@ -495,12 +499,21 @@ static bool render_item(NativeMenuRenderer *menu, SDL_Renderer *renderer,
   if (ok) {
     SDL_Color final_text = disabled ? palette->detail_muted : text_color;
     float key_width = secondary_label[0] != '\0' ? (is_locale ? 22.0f : is_control ? 48.0f : 72.0f) : 0.0f;
-    float label_width = (float)width - key_width - (is_modal ? 12.0f : 14.0f);
+    bool link = strcmp(kind, "link") == 0;
+    bool copy_link = strcmp(kind, "copy-link") == 0;
+    if (link) {
+      float right = x + width - 9, top = y + (height - 7) / 2;
+      ok = fill_menu_rect(renderer, canvas, right - 6, top, 7, 1, final_text) &&
+           fill_menu_rect(renderer, canvas, right, top, 1, 7, final_text);
+      for (int i = 1; ok && i < 8; ++i)
+        ok = fill_menu_rect(renderer, canvas, right - i, top + i, 1, 1, final_text);
+    }
+    float label_width = (float)width - (link ? 16 : 0) - key_width - (is_modal ? 12.0f : 14.0f);
     if (label_width < 28.0f) label_width = (float)width - 12.0f;
-    ok = render_menu_text_box(menu, renderer, canvas, primary_label,
+    ok = ok && render_menu_text_box(menu, renderer, canvas, primary_label,
                               x + (is_locale ? 35 : is_nav ? 15 : 6), y + 1,
                               (int)label_width - (is_locale ? 29 : is_nav ? 7 : 0),
-                              font_size, final_text, height - 2, is_modal);
+                              link ? 7.0f : font_size, final_text, height - 2, is_modal || copy_link);
     if (ok && secondary_label[0] != '\0') {
       float key_x = (float)x + (float)width - key_width - 4.0f;
       float key_y = (float)y + 2.0f;
@@ -564,8 +577,8 @@ static bool render_menu_chrome(NativeMenuRenderer *menu,
   if (!render_menu_text(menu, renderer, canvas, product_name, 20, 20, 124, 6, palette->nav_text) ||
       !render_menu_text(menu, renderer, canvas, title, 18, 32, 124, 15, palette->nav_text) ||
       !render_menu_text(menu, renderer, canvas, panel_kicker, 164, resume ? 32 : 18, 242, 6, palette->detail_text) ||
-      !render_menu_text(menu, renderer, canvas, panel_title, 164, resume ? 46 : 29, 242, resume ? 17 : 8, palette->detail_text) ||
-      !render_menu_text(menu, renderer, canvas, panel_body, 164, resume ? 78 : 48, 242, resume ? 8 : 5.7f, palette->detail_text) ||
+      !render_menu_text(menu, renderer, canvas, panel_title, 164, resume ? 46 : 29, 242, resume ? 17 : 9, palette->detail_text) ||
+      !render_menu_text(menu, renderer, canvas, panel_body, 164, resume ? 78 : 48, 242, resume ? 8 : 6.0f, palette->detail_text) ||
       !render_menu_text(menu, renderer, canvas, panel_help, 164, 108, 242, 7, palette->detail_text) ||
       !render_menu_text(menu, renderer, canvas, status, 18, 282, 232, 5.5f, palette->accent_yellow) ||
       !render_menu_text(menu, renderer, canvas, navigation_hint, 256, 282, 160, 5.5f, palette->cream)) return false;
