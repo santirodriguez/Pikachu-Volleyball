@@ -10,13 +10,25 @@ const { Match } = require('./match.cjs');
 const {
   InputActionState,
 } = require('../../../src/resources/js/input_actions.cjs');
-const pad = new InputActionState({
+const bindings = {
   moveLeft: 'L',
   moveRight: 'R',
   moveUp: ['U', 'J'],
   moveDown: 'D',
   powerHit: 'H',
-});
+};
+const pad = new InputActionState(bindings);
+const other = new InputActionState(bindings);
+let otherJump = false;
+const second = {
+  createSnapshot(inRound) {
+    if (!inRound) other.reset();
+    const state = other.createSnapshot(inRound);
+    if (inRound && otherJump) state.down.moveUp = true;
+    otherJump = false;
+    return state;
+  },
+};
 let mode = 0;
 let game = new Match();
 let jumpPending = false;
@@ -47,6 +59,14 @@ globalThis.dispatch = (op, id, zone, x, y) => {
     case 'B':
       touch = new TouchActions(op);
       break;
+    case 'press2':
+      if ((id === 'J' || id === 'U') && !other.isActionDown('moveUp'))
+        otherJump = true;
+      other.handleKeyDown(id);
+      break;
+    case 'release2':
+      other.handleKeyUp(id);
+      break;
     case 'press':
       if ((id === 'U' || id === 'J') && !pad.isActionDown('moveUp'))
         jumpPending = true;
@@ -56,6 +76,8 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       pad.handleKeyUp(id);
       break;
     case 'reset':
+      other.reset();
+      otherJump = false;
       pad.reset();
       jumpPending = false;
       direction = 4;
@@ -71,7 +93,9 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       break;
     case 'restart':
       mode = zone || 0;
-      game = mode === 1 ? new Rally() : new Match(mode === 2);
+      game = mode === 1 ? new Rally() : new Match(mode === 2, mode === 3);
+      other.reset();
+      otherJump = false;
       pad.reset();
       jumpPending = false;
       direction = 4;
@@ -80,7 +104,8 @@ globalThis.dispatch = (op, id, zone, x, y) => {
     case 'direction':
       return direction;
     case 'step': {
-      if (mode !== 1) return game.tick(combined);
+      if (mode !== 1)
+        return game.tick(combined, mode === 3 ? second : undefined);
       const frame = createFrameInputFromActionSnapshot(
         combined.createSnapshot(true)
       );

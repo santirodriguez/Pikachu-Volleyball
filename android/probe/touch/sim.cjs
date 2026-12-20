@@ -63,3 +63,28 @@ for (const side of [0, 1]) {
   assert(m.tick(t) === 3 && m.view()[14] === side + 1);
   assert(m.tick(t) === 0 && m.core.scores[side] === 5);
 }
+
+// Two players must be able to jump and hit independently on one accepted tick.
+send('restart', '', 3);
+send('A');
+send('start', 'touch', 1, -1, -1);
+send('press2', 'R');
+send('press2', 'H');
+send('release2', 'H');
+send('step');
+let v = globalThis.view();
+assert(
+  v[0] === 102 &&
+    v[1] < 234 &&
+    !v[2] &&
+    v[3] === 330 &&
+    v[4] === 234 &&
+    v[5] > 0
+);
+send('reset');
+send('step');
+v = globalThis.view();
+assert(v[0] === 102 && v[3] === 330);
+send('restart', '', 3);
+for (let i = 0; i < 45; i++) send('step');
+assert(globalThis.view()[3] === 324);

@@ -65,13 +65,13 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .rally5 suffix keeps previous
+the same touch argument and apksigner. The .rally6 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
 
 Pulse Rally uses two original robots and a separate movement model.
-The Match and Practice modes adapt this model to the shared GameCore and
+The Match, Two players and Practice modes adapt this model to the shared GameCore and
 stepWithActionStates. Match uses the common scorekeeper, round transitions
 and slow motion with a five-point limit. The host draws only the compact
 robot view. It does not ship the product physics, graphics, voices or
@@ -89,23 +89,44 @@ music. Do not use this exercise to certify product physics or latency.
   separate Jump button with slide transfer to Hit. The audio row toggles
   short Android tones on returns, power hits and points. The activity
   requests temporary audio focus and releases it after playback or pause.
-- Mode, layout and mute are stored together in private preferences.
+- Mode, layout, mute and language are stored in private preferences.
   Process recreation opens the menu. Live scores are intentionally transient.
 - Pause via the upper right control or Back. Back exits when paused.
   Focus loss, rotation, controller removal and touch cancellation pause
   play and clear input. Resume explicitly.
 
-## Other inputs
+## Language and accessibility
 
-One SDL gamepad controls the left robot. Use the D-pad or left stick,
-south for jump, west or east for hit and Start to pause or resume.
-The stick has separate activation and release thresholds. Use directions
-to select a menu row and a face button to activate it. On a keyboard,
-use arrows, Space to jump, Z or Enter to hit, and P to pause or resume.
-Key repeats are ignored. These are single-player controls. A second
-human player, localized menus and screen reader navigation are pending.
+The last menu row cycles English, Argentine Spanish, Catalan, Korean,
+Japanese and Chinese. The first launch follows the device language when
+supported, otherwise English. The Android menu uses native buttons,
+system fonts, scrollable content, scalable text and a live heading.
+The pause button exposes the score to accessibility services. Gameplay
+on the SDL surface still requires visual tracking and manual timing.
+A TalkBack user session is needed before claiming full accessibility.
 
-The check script tests score limits, round transitions, both serve sides,
-practice resets, input cancellation, quick presses and bonus scoring.
-Node and QuickJS compare the bundled match traces. Device QA still needs
-real controller connect/disconnect and audible output checks.
+## Local controls
+
+Select Two players for local play to five. Left uses touch or the second
+connected SDL gamepad. Right uses the first gamepad or keyboard. Connect
+a controller or keyboard before starting. There is no CPU fallback in
+this mode. Removal pauses play and clears both players. Reconnection
+fills the first vacant slot without moving the remaining controller.
+
+Use the D-pad or left stick, south for jump, west or east for hit and
+Start to pause or resume. Stick activation and release thresholds are
+separate for each device. Directions select a menu row and a face
+button activates it. Keyboard controls are arrows, Space to jump,
+Z or Enter to hit, and P to pause or resume.
+
+## Rendering and checks
+
+The skyline uses a 432 by 304 target texture rebuilt on renderer resets.
+Direct drawing remains available when a target cannot be used. Only
+changed menu, score and preference state is sent to the Android panel.
+No simulation ticks are scheduled while paused.
+
+Run touch/check.sh to exercise scoring, both serve sides, practice,
+local input isolation, reset, short presses and bonus scoring. Node and
+QuickJS compare bundled match traces. Physical QA still needs real
+controller connect/disconnect, accessibility and audio output checks.

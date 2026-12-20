@@ -31,22 +31,32 @@ class Rally {
     p.vy = p.y === 234 ? 0 : p.vy + 0.82;
     p.swing = hit ? 7 : Math.max(0, p.swing - 1);
   }
-  step(frame, managed = false) {
+  step(frame, managed = false, opponent = null) {
     if (this.winner) return 0;
     const b = this.ball,
       [a, c] = this.players;
     this.time++;
     this.move(a, 0, frame.xDirection, frame.yDirection < 0, frame.powerHit);
-    const target = b.x > 248 ? clamp(b.x + 4 * b.vx, 238, 406) : 320;
-    const dx = target - c.x;
-    const near = Math.abs(c.x - b.x) < 42 && b.vy > 0;
-    this.move(
-      c,
-      1,
-      Math.abs(dx) > 5 ? Math.sign(dx) * 0.57 : 0,
-      near && b.y > 125 && b.y < 155 && this.streak % 3 === 1,
-      near && b.y > 175 && this.streak % 4 === 3
-    );
+    if (opponent) {
+      this.move(
+        c,
+        1,
+        opponent.xDirection,
+        opponent.yDirection < 0,
+        opponent.powerHit
+      );
+    } else {
+      const target = b.x > 248 ? clamp(b.x + 4 * b.vx, 238, 406) : 320;
+      const dx = target - c.x;
+      const near = Math.abs(c.x - b.x) < 42 && b.vy > 0;
+      this.move(
+        c,
+        1,
+        Math.abs(dx) > 5 ? Math.sign(dx) * 0.57 : 0,
+        near && b.y > 125 && b.y < 155 && this.streak % 3 === 1,
+        near && b.y > 175 && this.streak % 4 === 3
+      );
+    }
     if (this.wait) {
       this.wait--;
       return 0;
@@ -75,17 +85,28 @@ class Rally {
         continue;
       this.streak++;
       this.block = 6;
-      const aim = i
-        ? 42 + ((this.round * 29 + this.streak * 37) % 139)
-        : frame.xDirection < 0
-        ? 245
-        : frame.xDirection > 0
-        ? 400
-        : p.swing
-        ? c.x > 319
-          ? 247
-          : 398
-        : 328;
+      const aim =
+        i && opponent
+          ? opponent.xDirection < 0
+            ? 32
+            : opponent.xDirection > 0
+            ? 187
+            : p.swing
+            ? a.x > 113
+              ? 34
+              : 185
+            : 104
+          : i
+          ? 42 + ((this.round * 29 + this.streak * 37) % 139)
+          : frame.xDirection < 0
+          ? 245
+          : frame.xDirection > 0
+          ? 400
+          : p.swing
+          ? c.x > 319
+            ? 247
+            : 398
+          : 328;
       const flight = p.swing ? 21 : 39;
       b.y = Math.max(44, Math.min(b.y, p.y - 24));
       b.vx = (aim - b.x) / flight;

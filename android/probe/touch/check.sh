@@ -50,6 +50,26 @@ if(!landings) throw new Error('No practice reset');
 send('restart','',1);
 for(let i=0;i<2000 && !globalThis.view()[14];i++) send('step');
 if(globalThis.view()[9] !== 6) throw new Error('Gold bonus missing');
+send('restart','',3);
+send('A');
+send('start','p1',1,-1,-1);
+send('press2','R');
+send('press2','H');
+send('release2','H');
+send('step');
+const [x1,y1,hit1,x2,y2,hit2] = globalThis.view();
+if (x1!==102 || y1>=234 || hit1 || x2!==330 || y2!==234 || !hit2)
+  throw new Error('Local input crossed players');
+send('reset');
+send('step');
+if (globalThis.view()[0]!==102 || globalThis.view()[3]!==330)
+  throw new Error('Disconnect reset left movement active');
+send('restart','',3);
+send('press2','J');
+send('release2','J');
+send('step');
+if (globalThis.view()[4]>=234 || globalThis.view()[1]!==234)
+  throw new Error('Lost player two jump');
 for (const layout of ['A', 'B']) {
   send(layout);
   send('restart');

@@ -6,9 +6,11 @@
 typedef struct {
     JSContext *ctx;
     JSValue dispatch, view;
-    SDL_FRect pad, hit, jump, items[4], pause;
-    SDL_Gamepad *padDevice;
-    int selected, mode, axis[2];
+    SDL_FRect pad, hit, jump;
+    SDL_Gamepad *devices[2];
+    SDL_Texture *sky;
+    int previousUI, source;
+    int selected, mode, axis[2][2];
     bool muted;
     SDL_Rect safe;
     bool split, paused, started;
@@ -21,6 +23,15 @@ JNIEXPORT void JNICALL Java_org_cajapersonal_runtimeprobe_ProbeActivity_back(
     (void)env;
     (void)activity;
     SDL_Event event = { .type = SDL_EVENT_USER };
+    SDL_PushEvent(&event);
+}
+
+JNIEXPORT void JNICALL Java_org_cajapersonal_runtimeprobe_RallyPanel_choose(
+        JNIEnv *env, jclass cls, jint row) {
+    (void)env;
+    (void)cls;
+    SDL_Event event = { .type = SDL_EVENT_USER };
+    event.user.code = row + 1;
     SDL_PushEvent(&event);
 }
 
@@ -41,7 +52,7 @@ static int bridge(int op, int value);
 static bool reset(Lab *l) {
     if (l->paused) bridge(2,0);
     l->selected=0;
-    l->axis[0]=l->axis[1]=0;
+    SDL_zeroa(l->axis);
 
     l->direction = 4;
     return send_input(l, "reset", "", 0, 0, 0) == 0;
@@ -118,7 +129,7 @@ static bool activate(Lab *l, int item) {
             l->selected=0;
             if (send_input(l,"restart","",l->mode,0,0)<0 || !read_view(l)) return false;
         } else {
-            l->mode=(l->mode+1)%3;
+            l->mode=(l->mode+1)%4;
             l->started=false;
             if (send_input(l,"restart","",l->mode,0,0)<0 || !read_view(l)) return false;
         }
@@ -127,6 +138,9 @@ static bool activate(Lab *l, int item) {
         l->split=!l->split;
         if (send_input(l,l->split?"B":"A","",0,0,0)<0) return false;
         break;
+    case 4:
+        bridge(4,0);
+        return true;
     case 3:
         l->muted=!l->muted;
         bridge(2,l->muted?0:1);
@@ -140,8 +154,8 @@ static bool command(Lab *l, char key, bool down) {
     if (!key) return true;
     if (l->paused) {
         if (!down) return true;
-        if (key=='U' || key=='L') l->selected=(l->selected+3)%4;
-        if (key=='D' || key=='R') l->selected=(l->selected+1)%4;
+        if (key=='U' || key=='L') l->selected=(l->selected+4)%5;
+        if (key=='D' || key=='R') l->selected=(l->selected+1)%5;
         if (key=='H' || key=='J') return activate(l,l->selected);
         if (key=='P') return activate(l,0);
         return true;
@@ -152,7 +166,8 @@ static bool command(Lab *l, char key, bool down) {
         return reset(l);
     }
     const char code[2]={key,0};
-    return send_input(l,down?"press":"release",code,0,0,0)>=0;
+    bool right = l->mode==3 && l->source!=1;
+    return send_input(l,right?(down?"press2":"release2"):(down?"press":"release"),code,0,0,0)>=0;
 }
 
 static char keyboard(SDL_Keycode k) {
@@ -184,11 +199,11 @@ static char controller(Uint8 button) {
 static bool stick(Lab *l, int axis, Sint16 value) {
     if (axis!=SDL_GAMEPAD_AXIS_LEFTX && axis!=SDL_GAMEPAD_AXIS_LEFTY) return true;
     int index=axis==SDL_GAMEPAD_AXIS_LEFTY;
-    int old=l->axis[index];
+    int old=l->axis[l->source][index];
     int next=value>15000 ? 1 : value<-15000 ? -1 : SDL_abs(value)<9000 ? 0 : old;
     if (old==next) return true;
     const char *keys=index?"UD":"LR";
-    l->axis[index]=next;
+    l->axis[l->source][index]=next;
     if (old && !command(l,keys[old>0],false)) return false;
     return !next || command(l,keys[next>0],true);
 }
@@ -219,12 +234,7 @@ static void drone(SDL_Renderer *r, int x, int y, int swing, Uint32 paint, int si
     box(r,x-7,y-13,11,2,0xffffff);
 }
 
-static void court(SDL_Renderer *r, Lab *l, SDL_Rect viewport) {
-    float scale=viewport.w/432.f;
-    SDL_SetRenderScale(r,scale,scale);
-    SDL_Rect logical={(int)(viewport.x/scale),(int)(viewport.y/scale),432,304};
-    SDL_SetRenderViewport(r,&logical);
-    const int32_t *v=l->v;
+static void scenery(SDL_Renderer *r) {
     box(r,0,0,432,304,0x262354);
     for (int i=0;i<18;i++) box(r,0,31+10*i,432,10,0x382861+i*0x090301);
     for(int i=0;i<24;i++) box(r,(i*191)%430,36+(i*17)%90,2,2,0xffd8ab);
@@ -240,6 +250,30 @@ static void court(SDL_Renderer *r, Lab *l, SDL_Rect viewport) {
     for(int i=0;i<36;i++) box(r,(i*97)%415,209+(i*19)%45,14,2,0x536697);
     box(r,0,256,432,48,0x172641);
     box(r,0,256,432,3,0xede9dc);
+}
+
+// Build the static skyline once per renderer generation, with a direct fallback.
+static void prepare_sky(SDL_Renderer *r, Lab *l) {
+    SDL_DestroyTexture(l->sky);
+    l->sky=SDL_CreateTexture(r,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,432,304);
+    if (!l->sky) return;
+    if (!SDL_SetRenderTarget(r,l->sky)) {
+        SDL_DestroyTexture(l->sky);
+        l->sky=NULL;
+        return;
+    }
+    scenery(r);
+    SDL_SetRenderTarget(r,NULL);
+    SDL_SetTextureScaleMode(l->sky,SDL_SCALEMODE_NEAREST);
+}
+
+static void court(SDL_Renderer *r, Lab *l, SDL_Rect viewport) {
+    float scale=viewport.w/432.f;
+    SDL_SetRenderScale(r,scale,scale);
+    SDL_Rect logical={(int)(viewport.x/scale),(int)(viewport.y/scale),432,304};
+    SDL_SetRenderViewport(r,&logical);
+    const int32_t *v=l->v;
+    if (!l->sky || !SDL_RenderTexture(r,l->sky,NULL,NULL)) scenery(r);
     for(int i=0;l->mode==1 && i<2;i++){
         int x=v[MARK_L+i];
         box(r,x-26,255,52,6,0xffc455);
@@ -252,18 +286,18 @@ static void court(SDL_Renderer *r, Lab *l, SDL_Rect viewport) {
     disc(r,v[BX],v[BY],9,0xffbf39);
     disc(r,v[BX]-3,v[BY]-3,4,0xfff9dd);
     char score[64];
-    SDL_snprintf(score,sizeof(score),"YOU  %d       %d  CPU",v[LEFT],v[RIGHT]);
+    SDL_snprintf(score,sizeof(score),"%d    :    %d",v[LEFT],v[RIGHT]);
+    if(l->mode==2) SDL_snprintf(score,sizeof(score),"x %d",v[CHAIN]);
     color(r,0xffffff);
-    if(l->mode==2) SDL_snprintf(score,sizeof(score),"RALLY  %d",v[CHAIN]);
     SDL_RenderDebugText(r,216-4*SDL_strlen(score),12,score);
     color(r,0xffdc93);
-    const char *caption=l->mode==2?"FREE PRACTICE":l->mode==1?"FIRST TO 5   /   GOLD x2":"MATCH   /   FIRST TO 5";
+    const char *caption=l->mode==2?"~":l->mode==1?"5   /   x2":l->mode==3?"1P   /   2P":"1P   /   CPU";
     SDL_RenderDebugText(r,216-4*SDL_strlen(caption),280,caption);
-    if(v[DELAY] && !l->paused){
-        const char *msg=v[POINT]==0?"READY":v[POINT]>0?"YOUR POINT":"CPU POINT";
-        box(r,160,55,112,23,0x151831);
+    if(v[DELAY] && !l->paused && v[POINT]) {
+        int x = v[POINT]>0?108:324;
+        box(r,x-20,55,40,23,0x151831);
         color(r,0xffffff);
-        SDL_RenderDebugText(r,216-4*SDL_strlen(msg),63,msg);
+        SDL_RenderDebugText(r,x-8,63,SDL_abs(v[POINT])==2?"+2":"+1");
     }
     SDL_SetRenderViewport(r,NULL);
     SDL_SetRenderScale(r,1,1);
@@ -293,41 +327,23 @@ static void draw(SDL_Renderer *r, Lab *l) {
         l->jump=(SDL_FRect){rx-size*.91f,cy-size*.45f,size*.6f,size*.61f};
         l->hit=(SDL_FRect){rx-size*.24f,cy-size*.21f,size*.67f,size*.66f};
     }
-    if(l->paused){
-        float y=a.y+a.h*.5f;
-        float s=SDL_min(a.w/20.f,a.h/15.f);
-        box(r,mid-9*s,y-7.1f*s,18*s,14.2f*s,0x111f39);
-        color(r,0xffcf79);
-        const char *title=l->v[WIN]?(l->v[WIN]==1?"YOU WIN":"CPU WINS"):
-            l->started?"PAUSED":"PULSE RALLY";
-        text(r,mid,y-5.75f*s,s*.138f,title);
-        const char *modes[]={"MATCH  /  FIRST TO 5","GOLD  /  BONUS x2","PRACTICE  /  FREE"};
-        const char *labels[]={
-            l->v[WIN]?"REMATCH":l->started?"RESUME":"PLAY",
-            l->started && !l->v[WIN]?"END MATCH":modes[l->mode],
-            l->split?"B  /  JUMP BUTTON":"A  /  UP JUMPS",
-            l->muted?"SOUND  /  OFF":"SOUND  /  ON"
-        };
-        for (int i=0;i<4;i++) {
-            SDL_FRect b={mid-7.5f*s,y+(-4.35f+i*2.63f)*s,15*s,2.22f*s};
-            l->items[i]=b;
-            if(l->selected==i) box(r,b.x-.17f*s,b.y-.17f*s,b.w+.34f*s,b.h+.34f*s,0xffd682);
-            button(r,b,i==0?0x65efd0:0x94c0ec,i==0?s*.116f:s*.08f,labels[i]);
-        }
-        color(r,0xf4f6fc);
-        text(r,mid,y+6.42f*s,s*.055f,"TAP A ROW TO CHANGE");
-    } else {
-        const char *names[]={"UL","UP","UR","<","+",">","DL","DN","DR"};
+    int ui=l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
+        (l->started<<5) | (l->v[WIN]<<6) | (l->selected<<8) |
+        (l->v[LEFT]<<12) | (l->v[RIGHT]<<16);
+    if (ui!=l->previousUI) {
+        bridge(3,ui);
+        l->previousUI=ui;
+    }
+    if(!l->paused){
+        const char *names[]={"\\","^","/","<","+",">","/","v","\\"};
         for(int i=0;i<9;i++){
             SDL_FRect key={l->pad.x+(i%3)*k,l->pad.y+(i/3)*k,k*.95f,k*.95f};
             bool off=l->split && i<3;
             button(r,key,off?0x182d48:l->direction==i?0x65efd0:0x76a7bc,
-                k*.034f,off?"":names[i]);
+                k*.052f,off?"":names[i]);
         }
-        button(r,l->hit,l->v[SWING]?0xffeeaf:0xffc85e,k*.06f,"HIT");
-        if(l->split) button(r,l->jump,0x65efd0,k*.041f,"JUMP");
-        l->pause=(SDL_FRect){a.x+a.w-2.6f*u,a.y,2.6f*u,2.4f*u};
-        button(r,l->pause,0x86b6ef,u*.09f,"II");
+        button(r,l->hit,l->v[SWING]?0xffeeaf:0xffc85e,k*.12f,"*");
+        if(l->split) button(r,l->jump,0x65efd0,k*.095f,"^");
     }
     SDL_RenderPresent(r);
 }
@@ -337,15 +353,7 @@ static bool contact(SDL_Renderer *r, Lab *l, SDL_TouchFingerEvent f) {
     if (!SDL_GetRenderOutputSize(r, &w, &h)) return false;
     SDL_FPoint point = {f.x*w, f.y*h};
     bool down = f.type == SDL_EVENT_FINGER_DOWN;
-    if (l->paused) {
-        if (down) for(int i=0;i<4;i++)
-            if (SDL_PointInRectFloat(&point,&l->items[i])) return activate(l,i);
-        return true;
-    }
-    if (down && SDL_PointInRectFloat(&point,&l->pause)) {
-        l->paused=true;
-        return reset(l);
-    }
+    if (l->paused) return true;
     int zone = SDL_PointInRectFloat(&point, &l->pad) ? 1 :
         SDL_PointInRectFloat(&point, &l->hit) ? 2 :
         (l->split && SDL_PointInRectFloat(&point, &l->jump)) ? 3 : 0;
@@ -362,12 +370,14 @@ static bool contact(SDL_Renderer *r, Lab *l, SDL_TouchFingerEvent f) {
 static bool run(SDL_Renderer *r, Lab *l) {
     if (!SDL_GetRenderSafeArea(r, &l->safe) || !reset(l) || !read_view(l)) return false;
     int pref=bridge(0,0);
-    if (pref<0 || pref>11) pref=0;
+    if (pref<0 || pref>15) pref=0;
     l->split=pref&1;
     l->muted=pref&2;
     l->mode=pref>>2;
     if (send_input(l,l->split?"B":"A","",0,0,0)<0 ||
         send_input(l,"restart","",l->mode,0,0)<0 || !read_view(l)) return false;
+    prepare_sky(r,l);
+    l->previousUI=-1;
     bool dirty = true;
     Uint64 next = 0;
     while (true) {
@@ -400,6 +410,12 @@ static bool run(SDL_Renderer *r, Lab *l) {
         case SDL_EVENT_TERMINATING:
             return true;
         case SDL_EVENT_USER:
+            if (e.user.code>=1 && e.user.code<=5) {
+                if (l->paused && !activate(l,e.user.code-1)) return false;
+                dirty=true;
+                break;
+            }
+            if (e.user.code==6 && l->paused) break;
             if (l->paused) return true;
             l->paused = true;
             if (!reset(l)) return false;
@@ -428,22 +444,32 @@ static bool run(SDL_Renderer *r, Lab *l) {
         case SDL_EVENT_WINDOW_RESTORED:
         case SDL_EVENT_DID_ENTER_FOREGROUND:
         case SDL_EVENT_WINDOW_EXPOSED:
+            dirty=true;
+            break;
         case SDL_EVENT_RENDER_DEVICE_RESET:
         case SDL_EVENT_RENDER_TARGETS_RESET:
+            prepare_sky(r,l);
             dirty = true;
             break;
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP:
+            l->source=0;
             if (!e.key.repeat && !command(l,keyboard(e.key.key),e.key.down)) return false;
             dirty=true;
             break;
         case SDL_EVENT_GAMEPAD_ADDED:
-            if (!l->padDevice) l->padDevice=SDL_OpenGamepad(e.gdevice.which);
+            for(int i=0;i<2;i++) {
+                if (!l->devices[i]) {
+                    l->devices[i]=SDL_OpenGamepad(e.gdevice.which);
+                    break;
+                }
+            }
             break;
         case SDL_EVENT_GAMEPAD_REMOVED:
-            if (l->padDevice && SDL_GetGamepadID(l->padDevice)==e.gdevice.which) {
-                SDL_CloseGamepad(l->padDevice);
-                l->padDevice=NULL;
+            for(int i=0;i<2;i++) {
+                if (!l->devices[i] || SDL_GetGamepadID(l->devices[i])!=e.gdevice.which) continue;
+                SDL_CloseGamepad(l->devices[i]);
+                l->devices[i]=NULL;
                 l->paused=true;
                 if (!reset(l)) return false;
                 dirty=true;
@@ -451,18 +477,23 @@ static bool run(SDL_Renderer *r, Lab *l) {
             break;
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         case SDL_EVENT_GAMEPAD_BUTTON_UP:
-            if (l->padDevice && SDL_GetGamepadID(l->padDevice)==e.gbutton.which) {
-                if (!command(l,controller(e.gbutton.button),e.gbutton.down)) return false;
-                dirty=true;
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+            bool analog=e.type==SDL_EVENT_GAMEPAD_AXIS_MOTION;
+            SDL_JoystickID id=analog?e.gaxis.which:e.gbutton.which;
+            for(int i=0;i<2;i++) {
+                if (!l->devices[i] || SDL_GetGamepadID(l->devices[i])!=id) continue;
+                l->source=i;
+                if (analog) {
+                    int last=l->selected;
+                    if (!stick(l,e.gaxis.axis,e.gaxis.value)) return false;
+                    if (last!=l->selected) dirty=true;
+                } else {
+                    if (!command(l,controller(e.gbutton.button),e.gbutton.down)) return false;
+                    dirty=true;
+                }
             }
             break;
-        case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-            if (l->padDevice && SDL_GetGamepadID(l->padDevice)==e.gaxis.which) {
-                int last=l->selected;
-                if (!stick(l,e.gaxis.axis,e.gaxis.value)) return false;
-                if (last!=l->selected) dirty=true;
-            }
-            break;
+        }
         case SDL_EVENT_FINGER_DOWN:
         case SDL_EVENT_FINGER_MOTION:
         case SDL_EVENT_FINGER_UP:
@@ -510,7 +541,8 @@ done:
         JS_FreeContext(lab.ctx);
     }
     if (rt) JS_FreeRuntime(rt);
-    if (lab.padDevice) SDL_CloseGamepad(lab.padDevice);
+    for (int i=0;i<2;i++) if (lab.devices[i]) SDL_CloseGamepad(lab.devices[i]);
+    SDL_DestroyTexture(lab.sky);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

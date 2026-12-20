@@ -1,0 +1,171 @@
+package org.cajapersonal.runtimeprobe;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.util.Locale;
+
+// System typefaces provide glyph fallback. Only changed state crosses JNI.
+final class RallyPanel extends FrameLayout {
+    private static final String[] TAGS = {"en", "es-AR", "ca", "ko", "ja", "zh"};
+    private static final String[] NAMES = {"English", "Español", "Català", "한국어", "日本語", "中文"};
+    private enum Key {
+        PLAY, RESUME, AGAIN, END, MATCH, GOLD, PRACTICE, LOCAL, PAD, JUMP, ON, OFF,
+        PAUSED, WIN, LOSS, LEFT, RIGHT, PAUSE, LANGUAGE, GUIDE, LOCAL_HELP, SCORE
+    }
+    private static final String[][] COPY = {
+        {"Play", "Resume", "Rematch", "End match", "Match · First to 5", "Gold · Double points", "Free practice", "Two players",
+         "A · Jump with ↑", "B · Jump button", "Sound on", "Sound off", "Paused", "You win", "CPU wins", "Player 1 wins", "Player 2 wins",
+         "Pause", "Language", "Move under the ball. Use ★ for a power hit.", "Left: touch or second gamepad. Right: first gamepad or keyboard.", "Score"},
+        {"Jugar", "Continuar", "Revancha", "Terminar partida", "Partido · A 5 puntos", "Oro · Puntos dobles", "Práctica libre", "Dos jugadores",
+         "A · Saltá con ↑", "B · Botón de salto", "Sonido activado", "Sonido desactivado", "En pausa", "Ganaste", "Ganó la máquina", "Ganó el jugador 1", "Ganó el jugador 2",
+         "Pausar", "Idioma", "Ponete debajo de la pelota. Usá ★ para rematar.", "Izquierda: pantalla o segundo mando. Derecha: primer mando o teclado.", "Marcador"},
+        {"Juga", "Continua", "Revenja", "Acaba la partida", "Partit · A 5 punts", "Or · Punts dobles", "Pràctica lliure", "Dos jugadors",
+         "A · Salta amb ↑", "B · Botó de salt", "So activat", "So desactivat", "En pausa", "Has guanyat", "Ha guanyat la màquina", "Ha guanyat el jugador 1", "Ha guanyat el jugador 2",
+         "Pausa", "Idioma", "Posa’t sota la pilota. Fes servir ★ per rematar.", "Esquerra: pantalla o segon comandament. Dreta: primer comandament o teclat.", "Marcador"},
+        {"시작", "계속하기", "다시 하기", "경기 종료", "경기 · 5점 선취", "골드 · 점수 2배", "자유 연습", "2인 대전",
+         "A · ↑로 점프", "B · 점프 버튼", "소리 켜짐", "소리 꺼짐", "일시 정지", "승리!", "컴퓨터 승리", "플레이어 1 승리", "플레이어 2 승리",
+         "일시 정지", "언어", "공 아래로 이동하세요. ★로 강타하세요.", "왼쪽: 터치 또는 두 번째 패드. 오른쪽: 첫 번째 패드 또는 키보드.", "점수"},
+        {"プレイ", "再開", "再戦", "試合終了", "試合・5点先取", "ゴールド・得点2倍", "自由練習", "2人対戦",
+         "A・↑でジャンプ", "B・ジャンプボタン", "サウンドオン", "サウンドオフ", "一時停止", "あなたの勝ち", "CPUの勝ち", "プレイヤー1の勝ち", "プレイヤー2の勝ち",
+         "一時停止", "言語", "ボールの下に移動し、★で強打します。", "左はタッチか2台目のパッド、右は1台目のパッドかキーボードを使います。", "スコア"},
+        {"开始", "继续", "再来一局", "结束比赛", "比赛 · 先得5分", "黄金模式 · 双倍得分", "自由练习", "双人对战",
+         "A · 按↑跳跃", "B · 跳跃按钮", "声音已开启", "声音已关闭", "已暂停", "你赢了", "电脑获胜", "玩家1获胜", "玩家2获胜",
+         "暂停", "语言", "移动到球下方，按★扣球。", "左侧使用触屏或第二个手柄，右侧使用第一个手柄或键盘。", "比分"}
+    };
+
+    private final SharedPreferences prefs;
+    private final ScrollView sheet;
+    private final Button[] rows = new Button[5];
+    private final TextView title, hint;
+    private final Button pause;
+    private int language, state = -1;
+    private static native void choose(int row);
+
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private String word(Key key) { return COPY[language][key.ordinal()]; }
+
+    private void paint(Button b, int fill, boolean selected) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fill);
+        bg.setCornerRadius(dp(10));
+        if (selected) bg.setStroke(dp(3), 0xffffbd56);
+        b.setBackground(bg);
+        b.setTextColor(0xff102239);
+    }
+
+    private TextView label(Context c, int size) {
+        TextView t = new TextView(c);
+        t.setTextSize(size);
+        t.setGravity(Gravity.CENTER);
+        t.setTextColor(0xfff1f7fc);
+        t.setPadding(dp(6),dp(6),dp(6),dp(6));
+        return t;
+    }
+
+    RallyPanel(ProbeActivity c) {
+        super(c);
+        prefs = c.getPreferences(Context.MODE_PRIVATE);
+        String tag = prefs.getString("language", Locale.getDefault().getLanguage());
+        for (int i = 0; i < TAGS.length; i++) {
+            if (TAGS[i].equals(tag) || TAGS[i].startsWith(tag + "-")) language = i;
+        }
+        setFitsSystemWindows(true);
+        sheet = new ScrollView(c);
+        sheet.setBackgroundColor(0xf912223c);
+        LinearLayout content = new LinearLayout(c);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16),dp(6),dp(16),dp(6));
+        title = label(c,20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xffffd184);
+        title.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+        content.addView(title);
+        for(int i=0;i<rows.length;i++) {
+            final int item=i;
+            Button b=rows[i]=new Button(c);
+            b.setAllCaps(false);
+            b.setSoundEffectsEnabled(false);
+            b.setTextSize(16);
+            b.setMinHeight(dp(48));
+            b.setPadding(dp(6),dp(3),dp(6),dp(3));
+            b.setOnClickListener(v -> choose(item));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
+            lp.bottomMargin=dp(5);
+            content.addView(b,lp);
+        }
+        hint=label(c,14);
+        content.addView(hint);
+        sheet.addView(content);
+        addView(sheet,new LayoutParams(-1,-2,Gravity.CENTER));
+        pause=new Button(c);
+        pause.setText("Ⅱ");
+        pause.setTextSize(18);
+        pause.setPadding(0,0,0,0);
+        pause.setSoundEffectsEnabled(false);
+        paint(pause,0xff94c0ec,false);
+        pause.setOnClickListener(v -> choose(5));
+        addView(pause,new LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END));
+        sheet.setVisibility(GONE);
+        pause.setVisibility(GONE);
+    }
+
+    @Override protected void onMeasure(int width,int height) {
+        sheet.getLayoutParams().width=Math.min(dp(370), MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight());
+        super.onMeasure(width,height);
+    }
+
+    void cycle() {
+        language=(language+1)%TAGS.length;
+        prefs.edit().putString("language",TAGS[language]).apply();
+        if (state>=0) update(state);
+    }
+
+    void update(int flags) {
+        boolean entering = (state & 16)==0 || state<0;
+        state=flags;
+        boolean paused=(flags&16)!=0, started=(flags&32)!=0;
+        int mode=(flags>>2)&3, winner=(flags>>6)&3, selected=(flags>>8)&7;
+        int left=(flags>>12)&15, right=(flags>>16)&15;
+        String score=left+" – "+right;
+        Locale locale=Locale.forLanguageTag(TAGS[language]);
+        sheet.setVisibility(paused?VISIBLE:GONE);
+        pause.setVisibility(paused?GONE:VISIBLE);
+        pause.setTextLocale(locale);
+        pause.setContentDescription(word(Key.PAUSE)+(mode==2?"":". "+word(Key.SCORE)+" "+score));
+        if (!paused) return;
+        title.setTextLocale(locale);
+        hint.setTextLocale(locale);
+        String header="Pulse Rally";
+        if(winner!=0) header=word(mode==3?(winner==1?Key.LEFT:Key.RIGHT):(winner==1?Key.WIN:Key.LOSS));
+        else if(started) header=word(Key.PAUSED);
+        title.setText(header+(started && mode!=2?"   "+score:""));
+        boolean active=started && winner==0;
+        Key[] modes={Key.MATCH,Key.GOLD,Key.PRACTICE,Key.LOCAL};
+        String[] labels={word(winner!=0?Key.AGAIN:started?Key.RESUME:Key.PLAY),
+                word(active?Key.END:modes[mode]),word((flags&1)!=0?Key.JUMP:Key.PAD),
+                word((flags&2)!=0?Key.OFF:Key.ON),word(Key.LANGUAGE)+"  ·  "+NAMES[language]};
+        for(int i=0;i<rows.length;i++){
+            Button b=rows[i];
+            b.setTextLocale(locale);
+            b.setText(labels[i]);
+            b.setSelected(i==selected);
+            paint(b,i==0?0xff65efd0:0xffa2c9f3,i==selected);
+        }
+        hint.setText(word(mode==3?Key.LOCAL_HELP:Key.GUIDE));
+        if(entering) sheet.scrollTo(0,0);
+        sheet.post(() -> {
+            if (state!=flags || !paused) return;
+            Button b=rows[selected];
+            b.requestRectangleOnScreen(new android.graphics.Rect(0,0,b.getWidth(),b.getHeight()),true);
+        });
+    }
+}

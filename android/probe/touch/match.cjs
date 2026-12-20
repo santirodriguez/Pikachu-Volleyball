@@ -14,7 +14,7 @@ const { Rally } = require('./rally.cjs');
 // Use the common round lifecycle and scorekeeper with the original robot model.
 // The separate Gold exercise remains responsible for its own bonus scoring.
 class Match {
-  constructor(practice = false) {
+  constructor(practice = false, local = false) {
     this.model = new Rally();
     this.practice = practice;
     this.effect = 0;
@@ -22,7 +22,7 @@ class Match {
     const [player1, player2] = this.model.players;
     for (const p of [player1, player2]) {
       p.sound = {};
-      p.isComputer = p === player2;
+      p.isComputer = p === player2 && !local;
       // The ball's serve callback resets both robots together.
       p.initializeForNewRound = () => {};
     }
@@ -33,9 +33,9 @@ class Match {
         return this.model.ball;
       },
       model: this.model,
-      runEngineForNextFrame: ([frame]) => {
+      runEngineForNextFrame: ([frame, opponent]) => {
         if (this.core.roundEnded) return false;
-        this.effect = this.model.step(frame, true);
+        this.effect = this.model.step(frame, true, local ? opponent : null);
         if (this.effect !== 3) return false;
         const ball = this.model.ball;
         ball.punchEffectX = ball.x;
@@ -63,10 +63,10 @@ class Match {
     });
   }
 
-  tick(state) {
+  tick(state, second = this.cpu) {
     this.effect = 0;
     if (this.core.gameEnded) return 0;
-    const result = stepWithActionStates(this.core, [state, this.cpu]);
+    const result = stepWithActionStates(this.core, [state, second]);
     if (result.effects.some(([name]) => name === 'game.drawScores')) return 3;
     return this.effect;
   }

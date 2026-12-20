@@ -14,6 +14,7 @@ import org.libsdl.app.SDLActivity;
 
 public final class ProbeActivity extends SDLActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private RallyPanel panel;
     private AudioManager audio;
     private AudioFocusRequest focus;
     private ToneGenerator tone;
@@ -24,6 +25,10 @@ public final class ProbeActivity extends SDLActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (getPackageName().endsWith(".rally6") && mLayout != null) {
+            panel = new RallyPanel(this);
+            mLayout.addView(panel, new android.widget.RelativeLayout.LayoutParams(-1,-1));
+        }
         audio = getSystemService(AudioManager.class);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(new AudioAttributes.Builder()
@@ -65,7 +70,13 @@ public final class ProbeActivity extends SDLActivity {
                 return 0;
             }
         }
-        if (op == 1) {
+        if (op == 3 || op == 4) {
+            ui.post(() -> {
+                if (panel == null || isDestroyed()) return;
+                if (op == 3) panel.update(value);
+                else panel.cycle();
+            });
+        } else if (op == 1) {
             getPreferences(MODE_PRIVATE).edit().putInt("controls_v1", value).apply();
         } else if (op == 2) {
             ui.post(() -> {
