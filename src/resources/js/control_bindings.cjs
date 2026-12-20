@@ -16,7 +16,7 @@ const CONTROL_BINDING_DEFINITIONS = Object.freeze([
   Object.freeze({ id: 'p2.up', player: 2, action: 'moveUp', defaultCode: 'ArrowUp' }),
   Object.freeze({ id: 'p2.down', player: 2, action: 'moveDown', defaultCode: 'ArrowDown' }),
   Object.freeze({ id: 'p2.powerPrimary', player: 2, action: 'powerHit', defaultCode: 'Enter' }),
-  Object.freeze({ id: 'p2.powerAlternate', player: 2, action: 'powerHit', defaultCode: 'ControlLeft' }),
+  Object.freeze({ id: 'p2.powerAlternate', player: 2, action: 'powerHit', defaultCode: 'ControlRight' }),
 ]);
 
 const RESERVED_CONTROL_CODES = Object.freeze([
@@ -156,6 +156,14 @@ function sanitizeControlBindings(value) {
   const sanitized = cloneDefaultControlBindings();
   if (!isPlainObject(source)) return sanitized;
 
+  // A complete custom layout can reuse a key that became another action's
+  // default later. Validate the whole mapping before falling back per field.
+  const codes = CONTROL_BINDING_DEFINITIONS.map(({ id }) => source[id]);
+  if (new Set(codes).size === codes.length &&
+      codes.every((code) => isValidKeyboardCode(code) && !RESERVED_CONTROL_CODES.includes(code))) {
+    for (const { id } of CONTROL_BINDING_DEFINITIONS) sanitized[id] = source[id];
+    return sanitized;
+  }
   for (const definition of CONTROL_BINDING_DEFINITIONS) {
     const candidate = source[definition.id];
     if (
@@ -237,16 +245,21 @@ function resetControlBindings(bindings, scope = 'all') {
 function getPlayerKeyboardConfig(bindings, player) {
   const current = sanitizeControlBindings(bindings);
   const prefix = player === 2 ? 'p2' : 'p1';
+  const powerHit = [
+    current[`${prefix}.powerPrimary`],
+    current[`${prefix}.powerAlternate`],
+  ];
+  // Treat keypad Enter as Enter unless the player assigned it explicitly.
+  if (powerHit.includes('Enter') && !Object.values(current).includes('NumpadEnter')) {
+    powerHit.push('NumpadEnter');
+  }
   return {
     left: current[`${prefix}.left`],
     right: current[`${prefix}.right`],
     up: current[`${prefix}.up`],
     down: current[`${prefix}.down`],
     downRight: player === 1 ? current['p1.downRight'] : null,
-    powerHit: [
-      current[`${prefix}.powerPrimary`],
-      current[`${prefix}.powerAlternate`],
-    ],
+    powerHit,
   };
 }
 
@@ -265,6 +278,7 @@ function formatKeyboardCode(code) {
     MetaLeft: 'LEFT META',
     MetaRight: 'RIGHT META',
     Enter: 'ENTER',
+    NumpadEnter: 'NUM ENTER',
     Space: 'SPACE',
     Backspace: 'BACKSPACE',
     Tab: 'TAB',
@@ -279,6 +293,7 @@ function formatKeyboardCode(code) {
 function serializeControlBindings(bindings) {
   return JSON.stringify({
     version: CONTROL_BINDING_VERSION,
+    layout: 2,
     bindings: sanitizeControlBindings(bindings),
   });
 }
@@ -290,6 +305,13 @@ function parseControlBindings(serialized) {
   try {
     const parsed = JSON.parse(serialized);
     if (parsed?.version !== CONTROL_BINDING_VERSION) {
+      return cloneDefaultControlBindings();
+    }
+    // Only upgrade a complete, untouched legacy layout. An explicit rebind
+    // back to left Ctrl in the current layout must survive the next launch.
+    if (!parsed.layout && parsed.bindings?.['p2.powerAlternate'] === 'ControlLeft' &&
+        CONTROL_BINDING_DEFINITIONS.every(({ id, defaultCode }) =>
+          id === 'p2.powerAlternate' || parsed.bindings[id] === defaultCode)) {
       return cloneDefaultControlBindings();
     }
     return sanitizeControlBindings(parsed);

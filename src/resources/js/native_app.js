@@ -15,7 +15,7 @@ import {
 } from './native_menu_state.js';
 
 const { INPUT_ACTIONS, InputActionState } = inputActionsModule;
-const { createFrameInputFromActionSnapshot } = inputFrameModule;
+const { stepWithActionStates } = inputFrameModule;
 const {
   CONTROL_BINDING_DEFINITIONS,
   validateControlBinding,
@@ -82,13 +82,6 @@ function createMenuCommands() {
       resetInputs();
       return true;
     },
-    restartForLocale: () => {
-      const active = requireApplication();
-      active.core.setPaused(false);
-      applyCoreResult(active, active.core.restart());
-      resetInputs();
-      return true;
-    },
     getSettings: () => {
       const active = requireApplication();
       return {
@@ -108,7 +101,6 @@ function createMenuCommands() {
     setControlBinding,
     resetControlBindingScope,
     resetDefaults,
-    isMatchInProgress: () => requireApplication().core.isMatchInProgress(),
     requestPlatformCommand,
     persistLocale: () => {
       requireApplication().preferencesDirty = true;
@@ -117,11 +109,10 @@ function createMenuCommands() {
   });
 }
 
-export function initialize(serializedPreferences = '{}', initialLocale = 'en') {
+export function initialize(serializedPreferences = '{}') {
   const normalized = normalizeNativePreferences(
     serializedPreferences,
-    'light',
-    initialLocale
+    'light'
   );
   const settings = normalized.settings;
   const controlBindings = normalized.controlBindings;
@@ -167,7 +158,7 @@ export function handleKey(code, isDown, repeat = false, shiftKey = false) {
   for (const actionState of active.actionStates) {
     handled =
       (isDown
-        ? actionState.handleKeyDown(code)
+        ? actionState.handleKeyDown(code, repeat)
         : actionState.handleKeyUp(code)) || handled;
   }
   return handled;
@@ -194,16 +185,10 @@ export function resetInputs() {
 
 export function step() {
   const active = requireApplication();
-  const actionSnapshots = active.actionStates.map((actionState) =>
-    actionState.createSnapshot()
+  return applyCoreResult(
+    active,
+    stepWithActionStates(active.core, active.actionStates)
   );
-  const frameInputs = actionSnapshots.map(createFrameInputFromActionSnapshot);
-
-  if (frameInputs[0].practiceReset === 1) {
-    active.core.requestPracticeReset();
-  }
-
-  return applyCoreResult(active, active.core.step({ players: frameInputs }));
 }
 
 export function stepJson() {
@@ -229,6 +214,10 @@ export function getStateJson() {
 
 export function getStateId() {
   return requireApplication().core.getCurrentStateId();
+}
+
+export function isPaused() {
+  return requireApplication().core.isPaused();
 }
 
 export function getTargetFps() {
@@ -387,6 +376,10 @@ export function requestPlatformCommand(command) {
   if (!command || typeof command.type !== 'string') return false;
   active.platformCommands.push({ ...command });
   return true;
+}
+
+export function reportLinkStatus(key) {
+  requireApplication().menuState.reportLinkStatus(key);
 }
 
 export function drainPlatformCommands() {

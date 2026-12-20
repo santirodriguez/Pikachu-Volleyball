@@ -1,39 +1,32 @@
-# Native product screenshots
+# Linux screenshots
 
-These are real SDL framebuffer captures, losslessly encoded as RGB PNG at
-1024×720. They are not mockups, retouched artwork or browser screenshots.
+[Match](native-gameplay.png) · [Pause menu](native-menu.png) · [Restart confirmation](native-confirmation.png)
 
-- [Gameplay](native-gameplay.png): a real match advanced through the normal
-  intro/mode-selection path with synthetic SDL key down/up events.
-- [Pause menu](native-menu.png): production `--self-test` capture via
-  `PV_NATIVE_MENU_FRAMEBUFFER_PATH`.
-- [Restart confirmation](native-confirmation.png): production `--self-test`
-  capture via `PV_NATIVE_MENU_MODAL_FRAMEBUFFER_PATH`; Cancel has initial focus.
+![Restart confirmation with Cancel selected](native-confirmation.png)
 
-![Native Restart confirmation](native-confirmation.png)
+## Capture source
 
-## Capture identity
+All three frames came from the same 3.0.2 Linux x86_64 AppImage.
+[Build A](https://github.com/santirodriguez/Pikachu-Volleyball/actions/runs/50640472018/artifacts/17372201716)
+used [commit c09e421](https://github.com/santirodriguez/Pikachu-Volleyball/commit/c09e4216926338e6020d877190b2567ee3dc6740).
 
-Capture uses the production native host/assets extracted from the green
-[build run 36367290415](https://github.com/santirodriguez/Pikachu-Volleyball/actions/runs/36367290415)
-(source `440a5a64d241e826776c52af603e4ef3150567e5`, artifact `10947293861`),
-with the v3.0.1 release-candidate `webpack.native.js` bundle. Native C/assets
-were unchanged during the presentation/documentation phase; that bundle includes
-the menu-only Shift+Tab forwarding correction. No game state or artwork was mocked.
+AppImage SHA-256
 
-| Component | SHA-256 |
-|---|---|
-| Extracted production host | `bda96e99b401b1d4d7e0543786b45eb50a172e827d68110502e05b4a95d5c0ca` |
-| v3.0.1 release-candidate native bundle | `282718d6e4fde747298fd97530b7fc518a9838a8e021ac87995a5e4767a745be` |
+`a33f66d03c608b5940852030ffb457d36e194df475f2ec958b28453a7494d503`
 
-SDL dummy video/software rendering and dummy audio were used with isolated
-preferences. Gameplay capture injects ordinary Z key events and reads the SDL
-framebuffer; it does not alter the bundle, simulation or renderer. PNG conversion
-changes encoding only, with no scaling, cropping, smoothing or color adjustment.
+## Capture method
 
-This proves the shown native presentation, not real-device audio, window-manager,
-Wayland/X11 or screen-reader behavior. PR #99 owns the independent exact-head
-release-candidate AppImage/readiness evidence. Do not describe this extracted-host
-capture as a newly built or published AppImage. The definitive release workflow
-rebuilds from the v3.0.1 tag; use the published release checksum and provenance for
-the downloadable artifact.
+Run the extracted AppRun with SDL dummy video and audio drivers and software
+rendering. Use a fresh, disposable `PV_NATIVE_PREFS_DIR` for each run.
+The self-test writes settings that can affect subsequent runs.
+
+- **Match.** Send Enter during the intro to start solo play on the right.
+  Read the renderer immediately before presentation during the first rally.
+  The ball position can vary between runs.
+- **Menu and dialog.** Run `--self-test` with `PV_NATIVE_MENU_FRAMEBUFFER_PATH`
+  and `PV_NATIVE_MENU_MODAL_FRAMEBUFFER_PATH` set to separate BMP paths.
+  The self-test opens the English dark theme and selects Cancel by default.
+
+Encode each 1024 × 720 frame as RGB PNG without scaling or retouching.
+For device audio, window management and screen readers, see the
+[manual checks](../v3-manual-qa.md).

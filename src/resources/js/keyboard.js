@@ -86,8 +86,8 @@ export class PikaKeyboard extends PikaUserInput {
   /**
    * Get a frozen input snapshot for one game frame.
    */
-  getInput() {
-    this.actionSnapshot = this.actionState.createSnapshot();
+  getInput(inRound = false) {
+    this.actionSnapshot = this.actionState.createSnapshot(inRound);
     const frameInput = createFrameInputFromActionSnapshot(this.actionSnapshot);
     this.xDirection = frameInput.xDirection;
     this.yDirection = frameInput.yDirection;
@@ -102,7 +102,7 @@ export class PikaKeyboard extends PikaUserInput {
    * @param {KeyboardEvent} event
    */
   downHandler(event) {
-    if (this.actionState.handleKeyDown(event.code)) {
+    if (this.actionState.handleKeyDown(event.code, event.repeat)) {
       event.preventDefault();
     }
   }

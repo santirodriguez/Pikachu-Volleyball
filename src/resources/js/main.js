@@ -6,6 +6,7 @@
  */
 'use strict';
 
+import offline from './offline.cjs';
 import { settingsStore } from './settings_store.js';
 import gameSettingsModule from './game_settings.cjs';
 
@@ -15,6 +16,7 @@ const BOOTSTRAP_ERROR_MESSAGES = Object.freeze({
   'es-ar': 'No se pudo iniciar el juego.',
   ca: "No s'ha pogut iniciar el joc.",
   ko: '게임을 시작할 수 없습니다.',
+  ja: 'ゲームを起動できませんでした。',
   zh: '无法启动游戏。',
 });
 
@@ -23,6 +25,7 @@ applyColorScheme(settingsStore.getSettings().colorScheme, document);
 prepareIntegratedMenuShell();
 prepareLoadingShell();
 scheduleGameRuntime();
+offline.registerOffline(window);
 
 function prepareIntegratedMenuShell() {
   document.documentElement.classList.add('integrated-menu-enabled');

@@ -1,6 +1,6 @@
 {
   "name": "pikachu-volleyball",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Pikachu Volleyball implemented in JavaScript by reverse engineering the original game",
   "private": true,
   "scripts": {
@@ -12,7 +12,7 @@
     "build:appimage": "npm run build:desktop:linux",
     "build:desktop:linux": "bash scripts/build-native-appimage.sh",
     "lint": "node ./node_modules/eslint/bin/eslint.js \"src/resources/js/**/*.{js,cjs}\" \"test/**/*.cjs\" \"desktop/**/*.js\" \"webpack.*.js\"",
-    "quality:check": "npm run lint && npm run test:unit && npm run build:web"
+    "quality:check": "npm run lint && npm run test:unit && npm run build:web && node scripts/check-offline.cjs"
   },
   "repository": {
     "type": "git",

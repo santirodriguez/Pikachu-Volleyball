@@ -57,20 +57,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_files=(
-            dist/en/index.html
-            dist/en/update-history/index.html
-            dist/es-ar/index.html
-            dist/es-ar/update-history/index.html
-            dist/ca/index.html
-            dist/ca/manifest.json
-            dist/ca/update-history/index.html
-            dist/ko/index.html
-            dist/ko/update-history/index.html
-            dist/zh/index.html
-            dist/zh/update-history/index.html
-            dist/resources/integrated-menu.css
-          )
+          locales=(en es-ar ca ko ja zh)
+          expected_files=(dist/resources/integrated-menu.css)
+          for locale in "${locales[@]}"; do
+            expected_files+=(
+              "dist/$locale/index.html"
+              "dist/$locale/manifest.json"
+              "dist/$locale/update-history/index.html"
+            )
+          done
 
           for file in "${expected_files[@]}"; do
             if [[ ! -f "$file" ]]; then
@@ -82,11 +77,6 @@ jobs:
           if find dist -type f -name '*.map' -print -quit | grep -q .; then
             echo "Production build contains source maps" >&2
             find dist -type f -name '*.map' -print >&2
-            exit 1
-          fi
-
-          if ! grep -q 'lang="ca"' dist/ca/index.html; then
-            echo "Catalan index output does not declare lang=ca" >&2
             exit 1
           fi
 
@@ -103,7 +93,11 @@ jobs:
             exit 1
           fi
 
-          for locale in en es-ar ca ko zh; do
+          for locale in "${locales[@]}"; do
+            if ! grep -Fiq "lang=\"$locale\"" "dist/$locale/index.html"; then
+              echo "Incorrect page language for $locale" >&2
+              exit 1
+            fi
             if ! grep -Fq "$release_version" "dist/$locale/update-history/index.html"; then
               echo "Release history for $locale does not mention $release_version" >&2
               exit 1

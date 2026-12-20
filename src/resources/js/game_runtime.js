@@ -47,8 +47,10 @@ import { ASSETS_PATH } from './assets_path.js';
 import { createGameCommands } from './game_commands.js';
 import { setUpIntegratedMenuLauncher } from './integrated_menu_launcher.js';
 import { settingsStore } from './settings_store.js';
+import gameLoopModule from './game_loop.cjs';
 import gameSettingsModule from './game_settings.cjs';
 
+const { startGameLoop } = gameLoopModule;
 const { hydrateGameSettings } = gameSettingsModule;
 let runtimeStarted = false;
 
@@ -129,27 +131,19 @@ function setupGame(renderer, stage, ticker, loader) {
     document
   );
   markPerformance('pv-settings-ready');
-  setUpVisibilityAudio(pikaVolley);
   const commands = createGameCommands(pikaVolley, ticker);
   setUpIntegratedMenuLauncher(commands);
   markPerformance('pv-menu-launcher-ready');
   warmUpAudioAssets();
   markPerformance('pv-runtime-ready');
-  startGameLoop(renderer, stage, ticker, pikaVolley);
-}
-
-/**
- * Preserve the legacy visibility mute semantics without depending on legacy UI.
- * @param {PikachuVolleyball} pikaVolley
- */
-function setUpVisibilityAudio(pikaVolley) {
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      pikaVolley.audio.unmuteAll();
-    } else {
-      pikaVolley.audio.muteAll();
-    }
-  });
+  startGameLoop(
+    pikaVolley,
+    ticker,
+    () => renderer.render(stage),
+    () => markPerformance('pv-first-game-frame'),
+    window,
+    document
+  );
 }
 
 /**
@@ -162,33 +156,19 @@ function warmUpAudioAssets() {
       window.setTimeout(callback, 300);
     });
   idleCallback(() => {
+    // Controlled pages already have all sounds in the precache. Avoid leaving
+    // speculative media range requests open while a new worker takes over.
+    try {
+      if (window.navigator.serviceWorker?.controller) return;
+    } catch {
+      // Storage may be disabled in an embedded game.
+    }
     for (const prop in ASSETS_PATH.SOUNDS) {
       const audio = new Audio(ASSETS_PATH.SOUNDS[prop]);
       audio.preload = 'auto';
       audio.load();
     }
   });
-}
-
-/**
- * Start the game loop.
- * @param {CanvasRenderer} renderer
- * @param {Container} stage
- * @param {Ticker} ticker
- * @param {PikachuVolleyball} pikaVolley
- */
-function startGameLoop(renderer, stage, ticker, pikaVolley) {
-  let firstFrame = true;
-  ticker.maxFPS = pikaVolley.normalFPS;
-  ticker.add(() => {
-    pikaVolley.gameLoop();
-    renderer.render(stage);
-    if (firstFrame) {
-      firstFrame = false;
-      markPerformance('pv-first-game-frame');
-    }
-  });
-  ticker.start();
 }
 
 /**

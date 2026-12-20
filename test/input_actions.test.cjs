@@ -90,7 +90,7 @@ test('emits one Player 1 Power Hit edge for Z or ShiftLeft', () => {
   }
 });
 
-test('emits one Player 2 Power Hit edge for Enter or ControlLeft', () => {
+test('emits one Player 2 Power Hit edge for Enter or ControlRight', () => {
   for (const code of [
     PLAYER_TWO_PRIMARY_POWER_HIT_KEY,
     PLAYER_TWO_ALTERNATE_POWER_HIT_KEY,
@@ -143,7 +143,7 @@ test('reset clears held keys and edge history', () => {
   assert.equal(snapshot.pressed[INPUT_ACTIONS.POWER_HIT], false);
 });
 
-test('handles P as a non-repeating global pause shortcut', () => {
+test('handles P and in-game Escape as a non-repeating global pause shortcut', () => {
   assert.equal(
     shouldHandlePauseShortcut({ code: GLOBAL_PAUSE_KEY, repeat: false }),
     true
@@ -154,6 +154,12 @@ test('handles P as a non-repeating global pause shortcut', () => {
   );
   assert.equal(
     shouldHandlePauseShortcut({ code: 'Escape', repeat: false }),
+    true
+  );
+  assert.equal(shouldHandlePauseShortcut({ code: 'Escape' }, true), false);
+  assert.equal(shouldHandlePauseShortcut({ code: 'Escape', repeat: true }), false);
+  assert.equal(
+    shouldHandlePauseShortcut({ code: 'Escape', target: { tagName: 'INPUT' } }),
     false
   );
 });

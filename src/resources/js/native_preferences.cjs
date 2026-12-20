@@ -15,7 +15,7 @@ const {
   parseControlBindings,
   serializeControlBindings,
 } = controlsModule;
-const { SUPPORTED_LOCALES, normalizeLocale } = menuModule;
+const { SUPPORTED_LOCALES } = menuModule;
 
 const NATIVE_LOCALE_STORAGE_KEY = 'pv-native-locale';
 
@@ -43,8 +43,7 @@ function sanitizeNativeLocale(value) {
 
 function normalizeNativePreferences(
   serialized,
-  systemColorScheme = 'light',
-  systemLocale = 'en'
+  systemColorScheme = 'light'
 ) {
   const values = parseDocument(serialized);
   const settings = {};
@@ -63,7 +62,7 @@ function normalizeNativePreferences(
     ),
     locale:
       sanitizeNativeLocale(values[NATIVE_LOCALE_STORAGE_KEY]) ||
-      normalizeLocale(systemLocale),
+      'en',
   };
 }
 

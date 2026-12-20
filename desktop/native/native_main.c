@@ -9,6 +9,9 @@
 #include "native_startup.h"
 
 #include <errno.h>
+#include <spawn.h>
+
+extern char **environ;
 #include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -43,6 +46,9 @@ typedef struct NativeRuntime {
   NativeAudio audio;
   NativeMenuRenderer menu_renderer;
   NativeAccessibility accessibility;
+  pid_t opener;
+  bool using_gio;
+  char pending_url[256];
 } NativeRuntime;
 
 static bool render_frame(NativeRuntime *state, bool validate_pixels,
@@ -456,7 +462,7 @@ static bool js_handle_key(NativeRuntime *state, const char *code, bool is_down,
 }
 
 static bool js_handle_pointer(NativeRuntime *state, double x, double y,
-                              bool is_down) {
+                              bool is_down, bool *dirty) {
   JSValue arguments[3] = {
       JS_NewFloat64(state->context, x),
       JS_NewFloat64(state->context, y),
@@ -469,6 +475,7 @@ static bool js_handle_pointer(NativeRuntime *state, double x, double y,
     JS_FreeValue(state->context, arguments[index]);
   }
   if (!ok) return false;
+  if (dirty && JS_ToBool(state->context, result) == 1) *dirty = true;
   JS_FreeValue(state->context, result);
   return true;
 }
@@ -647,6 +654,54 @@ static bool is_allowed_external_url(const char *url) {
   return false;
 }
 
+// Desktop helpers need host libraries, not the AppImage's bundled ABI.
+static bool launch_opener(NativeRuntime *state, bool gio) {
+  char *xdg_args[] = {"xdg-open", state->pending_url, NULL};
+  char *gio_args[] = {"gio", "open", state->pending_url, NULL};
+  char **args = gio ? gio_args : xdg_args;
+  size_t count = 0;
+  while (environ[count]) ++count;
+  char **env = calloc(count + 1, sizeof(*env));
+  if (!env) return false;
+  const char *host = getenv("PV_HOST_LD_LIBRARY_PATH");
+  size_t used = 0;
+  for (size_t i = 0; i < count; ++i) {
+    if (host && !strncmp(environ[i], "LD_LIBRARY_PATH=", 16)) continue;
+    if (!strncmp(environ[i], "PV_HOST_LD_LIBRARY_PATH=", 24)) {
+      if (host && *host) env[used++] = environ[i] + 8; // Strip PV_HOST_.
+      continue;
+    }
+    env[used++] = environ[i];
+  }
+  pid_t pid;
+  int error = posix_spawnp(&pid, args[0], NULL, NULL, args, env);
+  free(env);
+  if (error != 0) return false;
+  state->opener = pid;
+  state->using_gio = gio;
+  return true;
+}
+
+static bool link_status(NativeRuntime *state, const char *key) {
+  JSValue arg = JS_NewString(state->context, key);
+  JSValueConst args[] = {arg};
+  bool ok = call_api(state, "reportLinkStatus", 1, args, NULL);
+  JS_FreeValue(state->context, arg);
+  return ok;
+}
+
+static bool poll_opener(NativeRuntime *state, bool *dirty) {
+  if (!state->opener) return true;
+  int status;
+  pid_t done = waitpid(state->opener, &status, WNOHANG);
+  if (!done || (done < 0 && errno == EINTR)) return true;
+  state->opener = 0;
+  bool success = done > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+  if (!success && !state->using_gio && launch_opener(state, true)) return true;
+  *dirty = true;
+  return link_status(state, success ? "done" : "failed");
+}
+
 static bool process_platform_commands(NativeRuntime *state, bool *quit_out,
                                       bool dry_run) {
   JSValue commands;
@@ -670,13 +725,19 @@ static bool process_platform_commands(NativeRuntime *state, bool *quit_out,
                               sizeof(type));
     if (ok && strcmp(type, "quit") == 0) {
       if (quit_out) *quit_out = true;
-    } else if (ok && strcmp(type, "openUrl") == 0) {
+    } else if (ok && (!strcmp(type, "openUrl") || !strcmp(type, "copyUrl"))) {
       char url[256];
       ok = js_object_get_string(state->context, command, "url", url,
                                 sizeof(url)) &&
            is_allowed_external_url(url);
       if (ok && !dry_run) {
-        ok = SDL_OpenURL(url);
+        if (!strcmp(type, "copyUrl")) {
+          ok = link_status(state, SDL_SetClipboardText(url) ? "copied" : "copyFailed");
+        } else if (!state->opener) {
+          SDL_strlcpy(state->pending_url, url, sizeof(state->pending_url));
+          bool started = launch_opener(state, false) || launch_opener(state, true);
+          ok = link_status(state, started ? "opening" : "failed");
+        }
       }
     } else if (ok) {
       fprintf(stderr, "Unknown native platform command: %s\n", type);
@@ -1071,6 +1132,7 @@ static bool validate_scancode_mapping(void) {
   static const struct MappingCase cases[] = {
       {SDL_SCANCODE_RETURN, "Enter"},
       {SDL_SCANCODE_RETURN2, "Enter"},
+      {SDL_SCANCODE_KP_ENTER, "NumpadEnter"},
       {SDL_SCANCODE_F13, "F13"},
       {SDL_SCANCODE_F24, "F24"},
       {SDL_SCANCODE_NONUSBACKSLASH, "IntlBackslash"},
@@ -1091,7 +1153,23 @@ static bool validate_scancode_mapping(void) {
   return true;
 }
 
+// Skip missed deadlines without advancing the simulation or moving a future
+// deadline earlier. Keep the same integer frame period as active play.
+static uint64_t resume_deadline(uint64_t next, uint64_t now, uint64_t period) {
+  if (now <= next) return next;
+  if (period == 0) return now;
+  uint64_t remainder = (now - next) % period;
+  return remainder ? now + period - remainder : now;
+}
+
 static bool run_self_test(NativeRuntime *state) {
+  if (resume_deadline(1040, 1010, 40) != 1040 ||
+      resume_deadline(1000, 11001, 40) != 11040 ||
+      resume_deadline(1000, 11000, 50) != 11000 ||
+      resume_deadline(1000, 11001, 33) != 11032) {
+    fprintf(stderr, "Native pause deadline regression\n");
+    return false;
+  }
   int target_fps = 0;
   char json[16384];
 
@@ -1123,8 +1201,8 @@ static bool run_self_test(NativeRuntime *state) {
 
   const char *power_hit_code = expect_migration ? "KeyQ" : "KeyZ";
   if (!js_handle_key(state, power_hit_code, true, false) ||
-      !step_runtime(state) ||
       !js_handle_key(state, power_hit_code, false, false) ||
+      !step_runtime(state) ||
       !js_get_string(state, "getStateJson", json, sizeof(json)) ||
       !contains(json, "\"state\":\"menu\"")) {
     fprintf(stderr,
@@ -1170,7 +1248,9 @@ static bool run_self_test(NativeRuntime *state) {
   }
   printf("native_quick_rematch_hint=PASS\n");
 
+  int paused = 0;
   if (!js_handle_key(state, "KeyP", true, false) ||
+      !js_get_int(state, "isPaused", &paused) || !paused ||
       !js_get_string(state, "getStateJson", json, sizeof(json)) ||
       !contains(json, "\"paused\":true") ||
       !js_handle_key(state, "KeyP", false, false) ||
@@ -1187,8 +1267,9 @@ static bool run_self_test(NativeRuntime *state) {
       !js_handle_key(state, "Escape", false, false) ||
       !process_platform_commands(state, &escape_requested_quit, true) ||
       escape_requested_quit ||
-      !js_handle_key(state, "KeyP", true, false) ||
-      !js_handle_key(state, "KeyP", false, false) ||
+      !js_handle_key(state, "Escape", true, true) ||
+      !js_get_string(state, "getStateJson", json, sizeof(json)) ||
+      !contains(json, "\"paused\":true") ||
       !js_handle_key(state, "Escape", true, false) ||
       !js_handle_key(state, "Escape", false, false) ||
       !js_get_string(state, "getStateJson", json, sizeof(json)) ||
@@ -1346,8 +1427,8 @@ static bool run_self_test(NativeRuntime *state) {
 
   if (!js_handle_key(state, "KeyP", true, false) ||
       !js_handle_key(state, "KeyP", false, false) ||
-      !js_handle_pointer(state, 20.0, 126.0, true) ||
-      !js_handle_pointer(state, 160.0, 90.0, true) ||
+      !js_handle_pointer(state, 20.0, 126.0, true, NULL) ||
+      !js_handle_pointer(state, 160.0, 90.0, true, NULL) ||
       !js_get_string(state, "getStateJson", json, sizeof(json)) ||
       !contains(json, "\"winningScore\":15")) {
     fprintf(stderr, "Native pointer menu path failed\n");
@@ -1355,7 +1436,12 @@ static bool run_self_test(NativeRuntime *state) {
   }
   printf("native_pointer_menu=PASS\n");
 
-  const char *locales[] = {"en", "es-ar", "ca", "ko", "zh"};
+  if (!js_handle_pointer(state, 20.0, 198.0, true, NULL) ||
+      !render_frame(state, false, NULL) || !state->menu_renderer.flags) {
+    fprintf(stderr, "Native language flags failed to load\n");
+    return false;
+  }
+  const char *locales[] = {"en", "es-ar", "ca", "ko", "ja", "zh"};
   for (size_t index = 0; index < sizeof(locales) / sizeof(locales[0]);
        index += 1) {
     if (!js_set_locale(state, locales[index]) ||
@@ -1470,8 +1556,13 @@ static bool render_frame(NativeRuntime *state, bool validate_pixels,
     return false;
   }
 
-  SDL_SetRenderDrawColor(state->renderer, 0, 0, 0, 255);
-  SDL_RenderClear(state->renderer);
+  if (!SDL_SetRenderDrawColor(state->renderer, 0, 0, 0, 255) ||
+      !SDL_RenderClear(state->renderer)) {
+    fprintf(stderr, "SDL clear failed: %s\n", SDL_GetError());
+    JS_FreeValue(state->context, commands);
+    JS_FreeValue(state->context, frame);
+    return false;
+  }
 
   for (uint32_t index = 0; index < command_count; index += 1) {
     JSValue command = JS_GetPropertyUint32(state->context, commands, index);
@@ -1556,6 +1647,29 @@ static bool render_frame(NativeRuntime *state, bool validate_pixels,
     JS_FreeValue(state->context, frame);
     return false;
   }
+  NativeMenuRenderer *menu = &state->menu_renderer;
+  bool show_sunset = false;
+  if (!menu->sunset &&
+      js_object_get_bool(state->context, menu_frame, "showSunset", &show_sunset) &&
+      show_sunset) {
+    char path[PATH_MAX];
+    int width, height;
+    if (join_path(path, sizeof(path), state->base_path, "assets/menu-sunset.png")) {
+      menu->sunset = load_png_texture(state->renderer, path, &width, &height);
+      if (menu->sunset) SDL_SetTextureScaleMode(menu->sunset, SDL_SCALEMODE_NEAREST);
+    }
+  }
+  bool show_flags = false;
+  if (!menu->flags &&
+      js_object_get_bool(state->context, menu_frame, "showFlags", &show_flags) &&
+      show_flags) {
+    char path[PATH_MAX];
+    int width, height;
+    if (join_path(path, sizeof(path), state->base_path, "assets/language-flags.png")) {
+      menu->flags = load_png_texture(state->renderer, path, &width, &height);
+      if (menu->flags) SDL_SetTextureScaleMode(menu->flags, SDL_SCALEMODE_LINEAR);
+    }
+  }
   bool menu_ok =
       native_accessibility_sync(&state->accessibility, state->context,
                                 menu_frame) &&
@@ -1565,7 +1679,10 @@ static bool render_frame(NativeRuntime *state, bool validate_pixels,
 
   bool framebuffer_ok =
       menu_ok && (!validate_pixels || validate_framebuffer(state));
-  SDL_RenderPresent(state->renderer);
+  if (framebuffer_ok && !SDL_RenderPresent(state->renderer)) {
+    fprintf(stderr, "SDL present failed: %s\n", SDL_GetError());
+    framebuffer_ok = false;
+  }
 
   JS_FreeValue(state->context, commands);
   JS_FreeValue(state->context, frame);
@@ -1586,6 +1703,73 @@ static void destroy_runtime(NativeRuntime *state) {
   if (state->context) JS_FreeContext(state->context);
   if (state->runtime) JS_FreeRuntime(state->runtime);
   SDL_Quit();
+}
+
+static bool dispatch_motion(NativeRuntime *state, SDL_Event *event, bool *dirty) {
+  if (!SDL_ConvertEventToRenderCoordinates(state->renderer, event)) return false;
+  return js_handle_pointer(state, event->motion.x, event->motion.y, false, dirty);
+}
+
+static bool dispatch_event(NativeRuntime *state, SDL_Event *event,
+                           const char *sprite_path, bool *dirty, bool *menu_input) {
+  switch (event->type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+      if (event->type == SDL_EVENT_KEY_DOWN) *menu_input = true;
+      return dispatch_key_event(state, &event->key, event->type == SDL_EVENT_KEY_DOWN);
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+      if (event->button.button != SDL_BUTTON_LEFT) return true;
+      *menu_input = true;
+      return SDL_ConvertEventToRenderCoordinates(state->renderer, event) &&
+             js_handle_pointer(state, event->button.x, event->button.y, true, dirty);
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+      *dirty = true;
+      native_accessibility_set_window_focus(&state->accessibility, false);
+      return js_reset_inputs(state) && native_audio_set_muted(&state->audio, true);
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+      *dirty = true;
+      native_accessibility_set_window_focus(&state->accessibility, true);
+      return native_audio_set_muted(&state->audio, false);
+    case SDL_EVENT_RENDER_DEVICE_RESET:
+      if (state->menu_renderer.flags) {
+        SDL_DestroyTexture(state->menu_renderer.flags);
+        state->menu_renderer.flags = NULL;
+      }
+      if (state->menu_renderer.sunset) {
+        SDL_DestroyTexture(state->menu_renderer.sunset);
+        state->menu_renderer.sunset = NULL;
+      }
+      SDL_DestroyTexture(state->sprite_texture);
+      state->sprite_texture = load_png_texture(state->renderer, sprite_path,
+                                               &state->sprite_width,
+                                               &state->sprite_height);
+      *dirty = true;
+      return state->sprite_texture != NULL;
+    case SDL_EVENT_RENDER_TARGETS_RESET:
+    case SDL_EVENT_WINDOW_EXPOSED:
+      *dirty = true;
+      return true;
+    default:
+      break;
+  }
+
+  if (native_accessibility_is_window_geometry_event(event->type) ||
+      event->type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED) {
+    native_accessibility_update_window_bounds(&state->accessibility);
+    *dirty = true;
+    return true;
+  }
+
+  uint64_t node_id = 0;
+  NativeAccessibilityAction action = NATIVE_ACCESSIBILITY_ACTION_NONE;
+  if (native_accessibility_translate_event(&state->accessibility, event,
+                                           &node_id, &action)) {
+    *menu_input = true;
+    *dirty = true;
+    return js_handle_accessibility_action(
+        state, node_id, action == NATIVE_ACCESSIBILITY_ACTION_FOCUS ? "focus" : "click");
+  }
+  return true;
 }
 
 int main(int argc, char **argv) {
@@ -1630,7 +1814,7 @@ int main(int argc, char **argv) {
   native_startup_checkpoint("sdl");
 
   if (!SDL_CreateWindowAndRenderer(kWindowTitle, WINDOW_WIDTH, WINDOW_HEIGHT,
-                                   SDL_WINDOW_RESIZABLE, &state.window,
+                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, &state.window,
                                    &state.renderer)) {
     native_startup_report_error(startup_locale, NATIVE_STARTUP_ERROR_WINDOW,
                                 SDL_GetError(), NULL);
@@ -1720,101 +1904,103 @@ int main(int argc, char **argv) {
   }
 
   bool quit = false;
+  bool dirty = true;
+  int paused = 0;
+  const bool measure = getenv("PV_NATIVE_LOOP_STATS") != NULL;
+  unsigned long long steps = 0, presents = 0, waits = 0;
   uint64_t next_tick = SDL_GetTicks();
   while (!quit) {
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
+    // Only consecutive motion can be collapsed. Flush it before a click,
+    // a resize or any other event that might change the hit test.
+    SDL_Event event, motion;
+    bool pending_motion = false;
+    bool menu_input = false;
+    int count = 0;
+    while (count < 128 && SDL_PollEvent(&event)) {
+      ++count;
+      if (event.type == SDL_EVENT_MOUSE_MOTION) {
+        motion = event;
+        pending_motion = true;
+        continue;
+      }
+      if (pending_motion && !dispatch_motion(&state, &motion, &dirty)) goto failed;
+      pending_motion = false;
       if (event.type == SDL_EVENT_QUIT) {
         quit = true;
-      } else if (event.type == SDL_EVENT_KEY_DOWN) {
-        if (!dispatch_key_event(&state, &event.key, true)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_KEY_UP) {
-        if (!dispatch_key_event(&state, &event.key, false)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_MOUSE_MOTION) {
-        SDL_Event logical_event = event;
-        if (!SDL_ConvertEventToRenderCoordinates(state.renderer,
-                                                 &logical_event) ||
-            !js_handle_pointer(&state, logical_event.motion.x,
-                               logical_event.motion.y, false)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
-                 event.button.button == SDL_BUTTON_LEFT) {
-        SDL_Event logical_event = event;
-        if (!SDL_ConvertEventToRenderCoordinates(state.renderer,
-                                                 &logical_event) ||
-            !js_handle_pointer(&state, logical_event.button.x,
-                               logical_event.button.y, true)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
-        native_accessibility_set_window_focus(&state.accessibility, false);
-        if (!js_reset_inputs(&state) ||
-            !native_audio_set_muted(&state.audio, true)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
-        native_accessibility_set_window_focus(&state.accessibility, true);
-        if (!native_audio_set_muted(&state.audio, false)) {
-          destroy_runtime(&state);
-          return 2;
-        }
-      } else if (native_accessibility_is_window_geometry_event(event.type)) {
-        native_accessibility_update_window_bounds(&state.accessibility);
-      } else {
-        uint64_t accessible_node_id = 0;
-        NativeAccessibilityAction accessible_action =
-            NATIVE_ACCESSIBILITY_ACTION_NONE;
-        if (native_accessibility_translate_event(
-                &state.accessibility, &event, &accessible_node_id,
-                &accessible_action)) {
-          const char *action =
-              accessible_action == NATIVE_ACCESSIBILITY_ACTION_FOCUS
-                  ? "focus"
-                  : "click";
-          if (!js_handle_accessibility_action(&state, accessible_node_id,
-                                              action)) {
-            destroy_runtime(&state);
-            return 2;
-          }
-        }
+        break;
+      }
+      if (!dispatch_event(&state, &event, sprite_path, &dirty, &menu_input)) {
+        goto failed;
+      }
+    }
+    if (quit) break;
+    if (pending_motion && !dispatch_motion(&state, &motion, &dirty)) goto failed;
+
+    int was_paused = paused;
+    if (menu_input) {
+      if (!js_get_int(&state, "isPaused", &paused)) goto failed;
+      if (paused != was_paused && !native_audio_pause_music(&state.audio, paused)) goto failed;
+      if (paused || was_paused) dirty = true;
+      if (was_paused && !paused) {
+        int fps = 0;
+        if (!js_get_int(&state, "getTargetFps", &fps) || fps <= 0) goto failed;
+        next_tick = resume_deadline(next_tick, SDL_GetTicks(), 1000 / fps);
       }
     }
 
-    int target_fps = 25;
-    if (!js_get_int(&state, "getTargetFps", &target_fps) || target_fps <= 0) {
-      destroy_runtime(&state);
-      return 2;
-    }
     uint64_t now = SDL_GetTicks();
-    if (now >= next_tick) {
-      if (!step_runtime(&state)) {
+    if (!paused && now >= next_tick) {
+      int target_fps = 0;
+      if (!js_get_int(&state, "getTargetFps", &target_fps) || target_fps <= 0 ||
+          !step_runtime(&state)) {
         fprintf(stderr, "Native interactive runtime step failed\n");
-        destroy_runtime(&state);
-        return 2;
+        goto failed;
       }
+      if (measure) ++steps;
       uint64_t frame_ms = (uint64_t)(1000 / target_fps);
       next_tick = now + (frame_ms > 0 ? frame_ms : 1);
+      dirty = true;
+    } else if (menu_input) {
+      // Menu changes must reach the device and disk even with no game tick.
+      if (!process_audio_commands(&state) ||
+          !persist_preferences_if_dirty(&state)) goto failed;
     }
 
-    if (!native_audio_pump(&state.audio) ||
-        !process_platform_commands(&state, &quit, false) ||
-        !render_frame(&state, false, NULL)) {
-      destroy_runtime(&state);
-      return 2;
+    if (!poll_opener(&state, &dirty)) goto failed;
+    if (!process_platform_commands(&state, &quit, false)) goto failed;
+    if (quit) break;
+    if (!native_audio_pump(&state.audio)) goto failed;
+
+    // Minimize suppresses presentation only. An active rally still advances.
+    if (dirty && !(SDL_GetWindowFlags(state.window) &
+                   (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED))) {
+      if (!render_frame(&state, false, NULL)) goto failed;
+      if (measure) ++presents;
+      dirty = false;
     }
-    SDL_Delay(1);
+    if (count == 128) continue;
+
+    Sint32 timeout = -1;
+    if (!paused) {
+      now = SDL_GetTicks();
+      if (now >= next_tick) continue;
+      timeout = (Sint32)(next_tick - now);
+    }
+    if (state.opener && (timeout < 0 || timeout > 150)) timeout = 150;
+    // NULL leaves the wake event queued for the single dispatch path above.
+    if (measure) ++waits;
+    SDL_WaitEventTimeout(NULL, timeout);
+  }
+
+  if (measure) {
+    fprintf(stderr, "native_loop steps=%llu presents=%llu waits=%llu\n",
+            steps, presents, waits);
   }
 
   destroy_runtime(&state);
   return 0;
+
+failed:
+  destroy_runtime(&state);
+  return 2;
 }

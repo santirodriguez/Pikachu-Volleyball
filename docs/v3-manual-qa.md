@@ -85,6 +85,12 @@ chmod +x "$candidate"
 ### Audio
 
 - [ ] BGM plays normally.
+- [ ] Pause music mid-phrase and resume from the same position. Repeat with music off.
+- [ ] Both Enter keys hit for P2 until explicitly reassigned.
+- [ ] Open pause with Esc on first use and again after resuming with P.
+      Hold Esc in a dialog or key capture. Only the top layer should close.
+- [ ] Click Quit once, verify Cancel has focus, then press Escape to return.
+- [ ] Switch to Japanese during a paused Linux match. Check flags, score and position.
 - [ ] BGM Off mutes music.
 - [ ] Turning BGM back On resumes from the preserved playback position rather than visibly restarting the track.
 - [ ] Stereo SFX work.
@@ -100,6 +106,7 @@ Open each supported locale and inspect gameplay plus the pause/menu surface:
 - [ ] Español.
 - [ ] Català.
 - [ ] 한국어.
+- [ ] 日本語.
 - [ ] 中文.
 - [ ] Localized text fits reasonably and no obvious missing-glyph boxes appear.
 - [ ] Language change/navigation behaves as expected.
@@ -107,6 +114,9 @@ Open each supported locale and inspect gameplay plus the pause/menu surface:
 
 ### External links and security-facing behavior
 
+- [ ] On Linux, click each About link and compare its destination with Copy URL.
+      Check keyboard navigation across both columns. With both desktop openers
+      unavailable, verify localized feedback and resume the match.
 - [ ] Expected About/external links open through the system browser.
 - [ ] Unexpected navigation is not exposed through normal UI.
 - [ ] No shell/terminal window is launched by normal link actions.
@@ -129,12 +139,15 @@ the deterministic automated LevelDB migration fixture only.
 Use the same candidate's production Web build, served over localhost or HTTPS.
 Record browser/version, viewport and actual browser zoom separately from native QA.
 
-- [ ] All five locales load, open the menu and show the current update history.
+- [ ] All six locales load, open the menu and show the current update history.
 - [ ] Keyboard and pointer navigation, modal cancellation and focus return work.
 - [ ] Compact layout and actual 200% browser zoom keep every menu action reachable.
 - [ ] Initial online load registers the service worker; a subsequent offline reload
       still starts the cached game and opens the menu.
-- [ ] Installation and update prompts work on the tested supporting browser.
+- [ ] Install from a fresh profile, then reopen each locale offline. Open the
+  pause menu and check the sunset, effects and music.
+- [ ] With two tabs open, defer an update in one and accept it in the other.
+  Only the accepting tab should reload. Verify that the first match survives.
 - [ ] Menu-load failure/retry provides visible feedback and recovers pause/input.
 
 ## Result
@@ -143,7 +156,7 @@ Record browser/version, viewport and actual browser zoom separately from native 
 manual_appimage_qa=PASS|FAIL|PARTIAL
 tested_commit_sha=
 tested_appimage_sha256=
-evidence_kind=user-device|work-browser|headless-ci
+evidence_kind=user-device|browser|headless-ci
 checks_not_run=
 blocking_issues=
 notes=
@@ -158,3 +171,26 @@ fresh candidate build and targeted retest.
 
 Passing this checklist does not authorize a merge to `main`, tag creation,
 GitHub Release publication or public distribution.
+
+## Idle and resume checks
+
+For a local comparison, launch with `PV_NATIVE_LOOP_STATS=1`. Normal exit
+prints totals for simulation steps, successful presents and event waits to
+stderr. These are application counters, not CPU or GPU measurements. Compare
+two otherwise identical sessions with different pause lengths. Exclude the
+menu open/close and window exposure frames.
+
+- Leave a static pause menu untouched. A longer pause should add no steps or
+  presents. Music can wake the loop to service audio. Check continuity across
+  a full music loop, including mute and unmute.
+- While paused, navigate with keys, pointer and assistive technology. Check
+  hover, dialog focus, speed, sound and language changes without resuming.
+  Quit while paused and confirm settings survive relaunch.
+- Minimize during a rally. Expect continued play without presentation on
+  Linux. Restore, resize and change display scale. Repeat while explicitly
+  paused and check the menu remains paused and repaints correctly.
+- At each speed, repeat pause and resume with keys held and after focus loss.
+  Check for stuck input, delayed controls, extra steps or catch-up bursts.
+- On Web, test a hidden initial load, tab switching, back/forward restoration,
+  menu chunk failure and retry, restart, and visibility changes while paused.
+  Verify a single running ticker after resume and a single first-frame mark.

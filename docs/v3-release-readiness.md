@@ -3,11 +3,11 @@
 ## Current reusable gate
 
 Run the existing **Release Candidate Readiness** workflow on the exact current
-candidate branch head. Use current `main` and `AGENTS.md` as integration authority;
-the historical `v3-restart` phases below are provenance only. Record run, source
+candidate branch head. Compare against `main` and the regression suite. The
+`v3-restart` phases below document earlier work. Record run, source
 SHA, artifact identity and measured checksum/size/startup in the candidate PR.
-Pair automated evidence with [manual QA](v3-manual-qa.md), distinguishing CI,
-Work/browser, user-device evidence and checks not performed.
+Record CI results, browser checks and [device tests](v3-manual-qa.md) separately.
+List any checks that remain open.
 
 ## Release architecture
 
@@ -131,8 +131,10 @@ Manual workflow dispatch builds a candidate without publishing. An explicitly
 authorized release event must use a tag matching the current package version;
 the final AppImage is rebuilt from that tag rather than promoting an unrelated
 temporary candidate. Package and lock versions must agree, including the lockfile
-root package, and matching release notes and five localized update histories must
-exist. Preserve executable, desktop/icon, storage and historical asset identities
+root package. The release notes and all six localized update histories must
+include the target version. Pull Request Quality checks each language’s page,
+language declaration, manifest and update history, including Japanese.
+Preserve executable, desktop/icon, storage and historical asset identities
 when changing display names.
 
 Neither candidate preparation nor these workflows authorize merge, tag creation,

@@ -25,11 +25,11 @@ The following defaults were validated in the Linux AppImage workflow before rema
 - Jump: `ArrowUp`
 - Down: `ArrowDown`
 - Power Hit primary: `Enter`
-- Power Hit alternate: `ControlLeft`
+- Power Hit alternate: `ControlRight`
 
 ### Fixed Global Keys
 
-- Pause menu: `KeyP`
+- Pause menu: KeyP or Escape during play. Escape backs out one level inside the menu.
 - Practice ball reset: `KeyB`
 - Menu back and cancellation: `Escape`
 
@@ -91,9 +91,13 @@ surface in `native_app.js`, never filesystem APIs or simulation internals.
 clears input on focus loss and performs atomic preference I/O. The renderer and
 AccessKit consumers use the menu state's geometry rather than independent targets.
 
-Both hosts reject repeated destructive confirmation events only inside menus.
-Keep gameplay's original held-key and Power Hit behavior intact. Native Quit exits
-the process; ordinary Web play has no Quit command.
+Both hosts sample movement as held state. Power Hit, its confirmation binding
+and practice reset retain one press until the next playable frame, even if
+the key was released between ticks. Overlapping alternatives and repeats do
+not create extra hits. Pause, focus loss and rebinding clear pending input.
+Slow motion still advances at the original cadence. Destructive menu actions
+require fresh confirmation. Native Quit exits the process. Ordinary Web play
+has no Quit command.
 
 ## Storage Contract
 

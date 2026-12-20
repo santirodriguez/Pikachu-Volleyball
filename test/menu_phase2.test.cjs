@@ -221,7 +221,7 @@ test('native menu Phase 2 persists locale, localizes About and shares modal boun
   const modal = menu.getFrame().modal;
   assert.deepEqual(
     { x: modal.x, y: modal.y, width: modal.width, height: modal.height },
-    { x: 80, y: 89, width: 272, height: 132 }
+    { x: 80, y: 108, width: 272, height: 94 }
   );
 });
 
@@ -253,7 +253,7 @@ test('Web Phase 2 contracts expose contained focus, live status and visible lazy
   assert.match(host, /SDL_EVENT_MOUSE_MOTION/);
   assert.match(validator, /require_single\("P · MENU"\)/);
   assert.match(validator, /require_single\("Restart now"\)/);
-  assert.match(validator, /require_single\("Quit now"\)/);
+  assert.doesNotMatch(validator, /require_single\("Quit now"\)/);
 });
 
 test('Phase 2 resolves the targeted locale shell gaps', () => {
@@ -263,8 +263,8 @@ test('Phase 2 resolves the targeted locale shell gaps', () => {
   const chinese = read('src/zh/index.html');
 
   assert.match(strings, /Presioná Golpe fuerte para una revancha rápida/);
-  assert.match(strings, /Retomá exactamente el partido/);
-  assert.match(strings, /Cerrá el AppImage y volvé/);
+  assert.match(strings, /La partida sigue donde la dejaste/);
+  assert.match(strings, /Salir del juego/);
   assert.match(strings, /Prem Cop potent per jugar una revenja ràpida/);
   assert.match(strings, /按下强力击球键可快速再来一局/);
 
@@ -310,6 +310,107 @@ test('native application forwards Shift+Tab to the real menu state', () => {
   handleKey('Tab', false, false, true);
   handleKey('Tab', true, false, false);
   frame = menu.getFrame();
-  assert.equal(frame.mode, 'panel');
-  assert.equal(frame.panelItems.find((item) => item.focused).id, 'action:quit');
+  assert.equal(frame.mode, 'nav');
+  assert.equal(frame.navItems.find((item) => item.focused).navId, 'continue');
+});
+
+test('native motion invalidates only when the hovered target changes', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  const menu = createNativeMenuState(createCommands().api, 'en');
+  const move = (x, y) => menu.handlePointer(x, y, false);
+  const { trigger } = menu.getFrame();
+  assert.equal(move(-1, -1), false);
+  assert.equal(move(trigger.x + 1, trigger.y + 1), true);
+  assert.equal(move(trigger.x + 2, trigger.y + 2), false);
+  assert.equal(move(-1, -1), true);
+  menu.handlePointer(trigger.x + 1, trigger.y + 1, true);
+  const [first, second] = menu.getFrame().navItems;
+  assert.equal(move(first.x + 1, first.y + 1), true);
+  assert.equal(move(first.x + 2, first.y + 2), false);
+  assert.equal(move(second.x + 1, second.y + 1), true);
+  assert.equal(move(-1, -1), true);
+  assert.equal(move(-1, -1), false);
+});
+
+test('native language switches in place, and one click on Quit offers Cancel', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  const commands = createCommands();
+  commands.api.isMatchInProgress = () => true;
+  const menu = createNativeMenuState(commands.api, 'en');
+  menu.open();
+  const click = (item) => menu.handlePointer(item.x + 2, item.y + 2, true);
+  assert.equal(menu.getFrame().visibleStatus, '');
+  click(menu.getFrame().navItems.find((item) => item.navId === 'language'));
+  const rows = menu.getFrame().panelItems;
+  assert.deepEqual(rows.map((row) => row.locale), menuLogicModule.SUPPORTED_LOCALES);
+  for (const row of rows) {
+    click(row);
+    const frame = menu.getFrame();
+    assert.equal(frame.locale, row.locale);
+    assert.equal(frame.visible, true);
+    assert.equal(frame.modal, null);
+    assert.equal(frame.panelItems.filter((item) => item.secondaryLabel).length, 1);
+    if (row.locale === 'ja') assert.equal(frame.title, '一時停止');
+  }
+  assert.equal(commands.events.restarted, 0);
+  click(menu.getFrame().navItems.find((item) => item.navId === 'quit'));
+  const dialog = menu.getFrame().modal;
+  assert.equal(dialog.title, '退出游戏？');
+  assert.equal(dialog.items[0].label, '退出');
+  assert.equal(dialog.items.find((item) => item.focused).modalAction, 'cancel');
+  menu.handleKey('Enter', true, false);
+  assert.equal(menu.getFrame().modal, null);
+  assert.equal(commands.events.quit, 0);
+});
+
+test('Escape pauses, ignores repeats and backs out one level at a time', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  const menu = createNativeMenuState(createCommands().api, 'en');
+  const key = (code, repeat = false) => menu.handleKey(code, true, repeat);
+  key('Escape');
+  assert.equal(menu.isVisible(), true);
+  key('ArrowDown');
+  key('Enter');
+  assert.ok(menu.getFrame().modal);
+  key('Escape');
+  key('Escape', true);
+  assert.equal(menu.getFrame().modal, null);
+  assert.equal(menu.isVisible(), true);
+  key('Escape');
+  key('Escape', true);
+  assert.equal(menu.isVisible(), false);
+});
+
+test('About routes every open and copy button to its own URL in all languages', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  const urls = [
+    'https://santiagorodriguez.com',
+    'https://github.com/santirodriguez/pikachu-volleyball',
+    'https://github.com/gorisanson/pikachu-volleyball',
+  ];
+  const errors = new Set();
+  for (const locale of ['en', 'es-ar', 'ca', 'ko', 'ja', 'zh']) {
+    const commands = createCommands();
+    const calls = [];
+    commands.api.requestPlatformCommand = (command) => calls.push(command);
+    const menu = createNativeMenuState(commands.api, locale);
+    menu.open();
+    for (const code of ['ArrowUp', 'ArrowUp', 'Enter', 'ArrowRight', 'ArrowDown']) {
+      menu.handleKey(code, true);
+    }
+    const items = menu.getFrame().panelItems;
+    assert.equal(items.length, 6);
+    assert.equal(items[3].focused, true);
+    for (const item of items) {
+      menu.handlePointer(item.x + item.width / 2, item.y + item.height / 2, true);
+    }
+    assert.deepEqual(calls, urls.flatMap((url) => [
+      { type: 'openUrl', url }, { type: 'copyUrl', url },
+    ]));
+    menu.reportLinkStatus('failed');
+    errors.add(menu.getFrame().visibleStatus);
+    menu.reportLinkStatus('copied');
+    assert.ok(menu.getFrame().visibleStatus);
+  }
+  assert.equal(errors.size, 6);
 });

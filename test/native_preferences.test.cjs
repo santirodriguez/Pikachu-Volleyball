@@ -63,9 +63,9 @@ test('native preferences fail closed to shared defaults for invalid values', () 
   assert.equal(result.locale, 'en');
 });
 
-test('native preferences persist an optional locale and fall back to system locale', () => {
+test('native preferences persist an optional locale and default to English', () => {
   const fresh = normalizeNativePreferences('{}', 'light', 'ca-ES');
-  assert.equal(fresh.locale, 'ca');
+  assert.equal(fresh.locale, 'en');
 
   const persisted = normalizeNativePreferences(
     JSON.stringify({
@@ -85,7 +85,7 @@ test('native preferences persist an optional locale and fall back to system loca
     'light',
     'ko-KR'
   );
-  assert.equal(invalid.locale, 'ko');
+  assert.equal(invalid.locale, 'en');
 });
 
 test('native preferences serialize the existing keys plus optional locale', () => {
