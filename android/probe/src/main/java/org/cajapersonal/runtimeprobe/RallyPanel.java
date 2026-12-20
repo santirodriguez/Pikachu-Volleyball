@@ -42,9 +42,19 @@ final class RallyPanel extends FrameLayout {
          "暂停", "语言", "移动到球下方，按★扣球。", "左侧使用触屏或第二个手柄，右侧使用第一个手柄或键盘。", "比分"}
     };
 
+    // Heading, pad side, scale, opacity, reset and return.
+    private static final String[][] CONTROLS = {
+        {"Touch controls","Pad on left","Pad on right","Standard size","Large size","Opacity","Reset controls","Back"},
+        {"Controles táctiles","Pad a la izquierda","Pad a la derecha","Tamaño normal","Tamaño grande","Opacidad","Restablecer controles","Volver"},
+        {"Controls tàctils","Pad a l’esquerra","Pad a la dreta","Mida normal","Mida gran","Opacitat","Restableix els controls","Torna"},
+        {"터치 조작","패드 왼쪽","패드 오른쪽","기본 크기","큰 크기","불투명도","조작 초기화","뒤로"},
+        {"タッチ操作","パッドは左","パッドは右","標準サイズ","大きいサイズ","不透明度","操作設定をリセット","戻る"},
+        {"触控设置","方向键在左","方向键在右","标准尺寸","大尺寸","不透明度","重置触控设置","返回"}
+    };
+
     private final SharedPreferences prefs;
     private final ScrollView sheet;
-    private final Button[] rows = new Button[5];
+    private final Button[] rows = new Button[6];
     private final TextView title, hint;
     private final Button pause;
     private int language, state = -1;
@@ -112,10 +122,20 @@ final class RallyPanel extends FrameLayout {
         pause.setPadding(0,0,0,0);
         pause.setSoundEffectsEnabled(false);
         paint(pause,0xff94c0ec,false);
-        pause.setOnClickListener(v -> choose(5));
+        pause.setOnClickListener(v -> choose(6));
         addView(pause,new LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END));
         sheet.setVisibility(GONE);
         pause.setVisibility(GONE);
+    }
+
+    @Override protected void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        // Reapply sp sizes without destroying the SDL surface and the live match.
+        title.setTextSize(20);
+        hint.setTextSize(14);
+        pause.setTextSize(18);
+        for (Button row : rows) row.setTextSize(16);
+        if (state>=0) update(state);
     }
 
     @Override protected void onMeasure(int width,int height) {
@@ -130,7 +150,8 @@ final class RallyPanel extends FrameLayout {
     }
 
     void update(int flags) {
-        boolean entering = (state & 16)==0 || state<0;
+        boolean settings=(flags&(1<<20))!=0;
+        boolean entering = (state & 16)==0 || state<0 || ((flags^state)&(1<<20))!=0;
         state=flags;
         boolean paused=(flags&16)!=0, started=(flags&32)!=0;
         int mode=(flags>>2)&3, winner=(flags>>6)&3, selected=(flags>>8)&7;
@@ -150,20 +171,34 @@ final class RallyPanel extends FrameLayout {
         title.setText(header+(started && mode!=2?"   "+score:""));
         boolean active=started && winner==0;
         Key[] modes={Key.MATCH,Key.GOLD,Key.PRACTICE,Key.LOCAL};
-        String[] labels={word(winner!=0?Key.AGAIN:started?Key.RESUME:Key.PLAY),
+        String[] controls=CONTROLS[language];
+        String[] labels= new String[]{word(winner!=0?Key.AGAIN:started?Key.RESUME:Key.PLAY),
                 word(active?Key.END:modes[mode]),word((flags&1)!=0?Key.JUMP:Key.PAD),
-                word((flags&2)!=0?Key.OFF:Key.ON),word(Key.LANGUAGE)+"  ·  "+NAMES[language]};
+                word((flags&2)!=0?Key.OFF:Key.ON),word(Key.LANGUAGE)+"  ·  "+NAMES[language],controls[0]};
+        if (settings) {
+            title.setText(controls[0]);
+            labels=new String[]{controls[(flags&(1<<21))!=0?2:1],
+                controls[(flags&(1<<22))!=0?4:3],
+                controls[5]+" · "+((flags&(1<<23))!=0?"70%":"100%"),controls[6],controls[7]};
+        }
         for(int i=0;i<rows.length;i++){
             Button b=rows[i];
+            b.setVisibility(i<labels.length?VISIBLE:GONE);
+            if (i>=labels.length) continue;
             b.setTextLocale(locale);
             b.setText(labels[i]);
             b.setSelected(i==selected);
             paint(b,i==0?0xff65efd0:0xffa2c9f3,i==selected);
         }
+        hint.setVisibility(settings?GONE:VISIBLE);
         hint.setText(word(mode==3?Key.LOCAL_HELP:Key.GUIDE));
         if(entering) sheet.scrollTo(0,0);
         sheet.post(() -> {
             if (state!=flags || !paused) return;
+            if (entering && selected==0) {
+                sheet.scrollTo(0,0);
+                return;
+            }
             Button b=rows[selected];
             b.requestRectangleOnScreen(new android.graphics.Rect(0,0,b.getWidth(),b.getHeight()),true);
         });

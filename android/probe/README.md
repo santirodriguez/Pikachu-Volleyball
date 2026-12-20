@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .rally6 suffix keeps previous
+the same touch argument and apksigner. The .rally7 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -89,15 +89,24 @@ music. Do not use this exercise to certify product physics or latency.
   separate Jump button with slide transfer to Hit. The audio row toggles
   short Android tones on returns, power hits and points. The activity
   requests temporary audio focus and releases it after playback or pause.
-- Mode, layout, mute and language are stored in private preferences.
+- Mode, layout, touch settings, mute and language are stored in private preferences.
   Process recreation opens the menu. Live scores are intentionally transient.
-- Pause via the upper right control or Back. Back exits when paused.
+- Pause via the upper right control or Back. Back closes touch settings first, then exits from the pause menu.
   Focus loss, rotation, controller removal and touch cancellation pause
   play and clear input. Resume explicitly.
 
+## Touch controls
+
+Open Touch controls from the start or pause menu. Switch the directional
+pad between hands without reversing its directions. Choose standard or
+large controls and 100% or 70% opacity. Large portrait layout B stacks
+the two action buttons to leave room for both thumbs. Reset controls
+restores the left pad, standard size and full opacity. It preserves
+the A/B layout, language, mode, sound and current score.
+
 ## Language and accessibility
 
-The last menu row cycles English, Argentine Spanish, Catalan, Korean,
+The language row cycles English, Argentine Spanish, Catalan, Korean,
 Japanese and Chinese. The first launch follows the device language when
 supported, otherwise English. The Android menu uses native buttons,
 system fonts, scrollable content, scalable text and a live heading.
@@ -115,7 +124,9 @@ fills the first vacant slot without moving the remaining controller.
 
 Use the D-pad or left stick, south for jump, west or east for hit and
 Start to pause or resume. Stick activation and release thresholds are
-separate for each device. Directions select a menu row and a face
+separate for each device. The keyboard, each stick, each D-pad and
+alternate hit buttons retain independent holds. Releasing one source
+cannot cancel another source holding the same action. Directions select a menu row and a face
 button activates it. Keyboard controls are arrows, Space to jump,
 Z or Enter to hit, and P to pause or resume.
 
@@ -126,7 +137,8 @@ Direct drawing remains available when a target cannot be used. Only
 changed menu, score and preference state is sent to the Android panel.
 No simulation ticks are scheduled while paused.
 
-Run touch/check.sh to exercise scoring, both serve sides, practice,
+With a C11 compiler (CC or cc), run touch/check.sh to exercise overlapping
+bindings, scoring, both serve sides, practice,
 local input isolation, reset, short presses and bonus scoring. Node and
 QuickJS compare bundled match traces. Physical QA still needs real
 controller connect/disconnect, accessibility and audio output checks.

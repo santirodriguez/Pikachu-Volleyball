@@ -4,7 +4,9 @@ cd "$(dirname "$0")/.."
 node touch/sim.cjs
 node touch/bundle.cjs
 tmp=$(mktemp -d)
-trap 'rm -f "$tmp/run.js" "$tmp/node" "$tmp/qjs"; rmdir "$tmp"' EXIT
+trap 'rm -f "$tmp/run.js" "$tmp/node" "$tmp/qjs" "$tmp/ownership"; rmdir "$tmp"' EXIT
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror touch/ownership_test.c -o "$tmp/ownership"
+"$tmp/ownership"
 cat build/touchAssets/touch.js > "$tmp/run.js"
 cat >> "$tmp/run.js" <<'JS'
 ;

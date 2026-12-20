@@ -2,6 +2,7 @@
 #include <SDL3/SDL_main.h>
 #include <quickjs.h>
 #include <jni.h>
+#include "ownership.h"
 
 typedef struct {
     JSContext *ctx;
@@ -11,7 +12,9 @@ typedef struct {
     SDL_Texture *sky;
     int previousUI, source;
     int selected, mode, axis[2][2];
-    bool muted;
+    Ownership ownership;
+    unsigned binding;
+    bool muted, settings, mirror, large, dim, background;
     SDL_Rect safe;
     bool split, paused, started;
     int direction;
@@ -53,6 +56,7 @@ static bool reset(Lab *l) {
     if (l->paused) bridge(2,0);
     l->selected=0;
     SDL_zeroa(l->axis);
+    SDL_zero(l->ownership);
 
     l->direction = 4;
     return send_input(l, "reset", "", 0, 0, 0) == 0;
@@ -68,8 +72,8 @@ static void text(SDL_Renderer *r, float x, float y, float scale, const char *s) 
     SDL_SetRenderScale(r, 1, 1);
 }
 
-static void button(SDL_Renderer *r, SDL_FRect b, Uint32 rgb, float scale, const char *s) {
-    color(r, rgb);
+static void button(SDL_Renderer *r, bool dim, SDL_FRect b, Uint32 rgb, float scale, const char *s) {
+    SDL_SetRenderDrawColor(r,rgb>>16,rgb>>8,rgb,dim?180:255);
     SDL_RenderFillRect(r, &b);
     color(r, 0x102239);
     if (!*s) return;
@@ -113,7 +117,30 @@ static int bridge(int op, int value) {
     return result;
 }
 
+static int preferences(Lab *l) {
+    return (l->mode<<2) | (l->muted<<1) | l->split |
+        (l->mirror<<4) | (l->large<<5) | (l->dim<<6);
+}
+
 static bool activate(Lab *l, int item) {
+    if (l->background) return true;
+    if (l->settings) {
+        l->selected=item;
+        switch (item) {
+        case 0: l->mirror=!l->mirror; break;
+        case 1: l->large=!l->large; break;
+        case 2: l->dim=!l->dim; break;
+        case 3: l->mirror=l->large=l->dim=false; break;
+        default: l->settings=false; l->selected=5; break;
+        }
+        bridge(1,preferences(l));
+        return true;
+    }
+    if (item==5) {
+        l->settings=true;
+        l->selected=0;
+        return true;
+    }
     l->selected = item;
     switch (item) {
     case 0:
@@ -146,18 +173,19 @@ static bool activate(Lab *l, int item) {
         bridge(2,l->muted?0:1);
         break;
     }
-    bridge(1, (l->mode<<2) | (l->muted<<1) | l->split);
+    bridge(1,preferences(l));
     return true;
 }
 
 static bool command(Lab *l, char key, bool down) {
-    if (!key) return true;
+    if (!key || l->background) return true;
     if (l->paused) {
         if (!down) return true;
-        if (key=='U' || key=='L') l->selected=(l->selected+4)%5;
-        if (key=='D' || key=='R') l->selected=(l->selected+1)%5;
+        int count=l->settings?5:6;
+        if (key=='U' || key=='L') l->selected=(l->selected+count-1)%count;
+        if (key=='D' || key=='R') l->selected=(l->selected+1)%count;
         if (key=='H' || key=='J') return activate(l,l->selected);
-        if (key=='P') return activate(l,0);
+        if (key=='P') return activate(l,l->settings?4:0);
         return true;
     }
     if (key=='P') {
@@ -167,6 +195,7 @@ static bool command(Lab *l, char key, bool down) {
     }
     const char code[2]={key,0};
     bool right = l->mode==3 && l->source!=1;
+    if (!transition(&l->ownership,right,key,l->binding,down)) return true;
     return send_input(l,right?(down?"press2":"release2"):(down?"press":"release"),code,0,0,0)>=0;
 }
 
@@ -198,6 +227,7 @@ static char controller(Uint8 button) {
 
 static bool stick(Lab *l, int axis, Sint16 value) {
     if (axis!=SDL_GAMEPAD_AXIS_LEFTX && axis!=SDL_GAMEPAD_AXIS_LEFTY) return true;
+    l->binding=STICK_ONE+l->source;
     int index=axis==SDL_GAMEPAD_AXIS_LEFTY;
     int old=l->axis[l->source][index];
     int next=value>15000 ? 1 : value<-15000 ? -1 : SDL_abs(value)<9000 ? 0 : old;
@@ -308,12 +338,14 @@ static void draw(SDL_Renderer *r, Lab *l) {
     bool wide=a.w>=a.h*1.5f;
     float u=SDL_min(a.w/20.f,a.h/15.f);
     float size=wide?SDL_min(a.w*.19f,a.h*.45f):u*7.4f;
+    if (l->large) size=SDL_min(size*1.18f,wide?a.h*.52f:a.w*.45f);
     float mid=a.x+a.w*.5f;
     float cy=a.y+a.h-(wide?size*.68f:size*.61f);
     float px=a.x+size*.57f, rx=a.x+a.w-size*.57f;
+    float shelf=size*(!wide && l->large && l->split?1.58f:1.18f);
     float scale=SDL_min((wide?a.w-size*2.22f:a.w)/432.f,
-                        (wide?a.h:a.h-size*1.18f)/304.f);
-    SDL_Rect v={mid-216*scale,a.y+((wide?a.h:a.h-size*1.18f)-304*scale)*.5f,
+                        (wide?a.h:a.h-shelf)/304.f);
+    SDL_Rect v={mid-216*scale,a.y+((wide?a.h:a.h-shelf)-304*scale)*.5f,
                 432*scale,304*scale};
     if (v.w < 1 || v.h < 1) return;
     color(r,0x0c172b);
@@ -323,11 +355,15 @@ static void draw(SDL_Renderer *r, Lab *l) {
     l->pad=(SDL_FRect){px-size/2,cy-size/2,size,size};
     l->hit=(SDL_FRect){rx-size*.4f,cy-size*.36f,size*.8f,size*.72f};
     l->jump=(SDL_FRect){rx-size*.48f,cy-size*.94f,size*.76f,size*.51f};
-    if(l->split && !wide) {
+    if(l->split && !wide && !l->large) {
         l->jump=(SDL_FRect){rx-size*.91f,cy-size*.45f,size*.6f,size*.61f};
         l->hit=(SDL_FRect){rx-size*.24f,cy-size*.21f,size*.67f,size*.66f};
     }
-    int ui=l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
+    if (l->mirror) {
+        SDL_FRect *areas[]={&l->pad,&l->hit,&l->jump};
+        for (int i=0;i<3;i++) areas[i]->x=2*mid-areas[i]->x-areas[i]->w;
+    }
+    int ui=(l->settings<<20) | ((preferences(l)>>4)<<21) | l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
         (l->started<<5) | (l->v[WIN]<<6) | (l->selected<<8) |
         (l->v[LEFT]<<12) | (l->v[RIGHT]<<16);
     if (ui!=l->previousUI) {
@@ -335,15 +371,17 @@ static void draw(SDL_Renderer *r, Lab *l) {
         l->previousUI=ui;
     }
     if(!l->paused){
+        SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         const char *names[]={"\\","^","/","<","+",">","/","v","\\"};
         for(int i=0;i<9;i++){
             SDL_FRect key={l->pad.x+(i%3)*k,l->pad.y+(i/3)*k,k*.95f,k*.95f};
             bool off=l->split && i<3;
-            button(r,key,off?0x182d48:l->direction==i?0x65efd0:0x76a7bc,
+            button(r,l->dim,key,off?0x182d48:l->direction==i?0x65efd0:0x76a7bc,
                 k*.052f,off?"":names[i]);
         }
-        button(r,l->hit,l->v[SWING]?0xffeeaf:0xffc85e,k*.12f,"*");
-        if(l->split) button(r,l->jump,0x65efd0,k*.095f,"^");
+        button(r,l->dim,l->hit,l->v[SWING]?0xffeeaf:0xffc85e,k*.12f,"*");
+        if(l->split) button(r,l->dim,l->jump,0x65efd0,k*.095f,"^");
+        SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_NONE);
     }
     SDL_RenderPresent(r);
 }
@@ -370,10 +408,13 @@ static bool contact(SDL_Renderer *r, Lab *l, SDL_TouchFingerEvent f) {
 static bool run(SDL_Renderer *r, Lab *l) {
     if (!SDL_GetRenderSafeArea(r, &l->safe) || !reset(l) || !read_view(l)) return false;
     int pref=bridge(0,0);
-    if (pref<0 || pref>15) pref=0;
+    if (pref<0 || pref>127) pref=0;
     l->split=pref&1;
     l->muted=pref&2;
-    l->mode=pref>>2;
+    l->mode=(pref>>2)&3;
+    l->mirror=pref&16;
+    l->large=pref&32;
+    l->dim=pref&64;
     if (send_input(l,l->split?"B":"A","",0,0,0)<0 ||
         send_input(l,"restart","",l->mode,0,0)<0 || !read_view(l)) return false;
     prepare_sky(r,l);
@@ -394,7 +435,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
             next = now + 40;
             dirty = true;
         }
-        if (dirty) {
+        if (dirty && !l->background) {
             draw(r, l);
             dirty = false;
         }
@@ -410,19 +451,28 @@ static bool run(SDL_Renderer *r, Lab *l) {
         case SDL_EVENT_TERMINATING:
             return true;
         case SDL_EVENT_USER:
-            if (e.user.code>=1 && e.user.code<=5) {
+            if (l->background) break;
+            if (e.user.code>=1 && e.user.code<=6) {
                 if (l->paused && !activate(l,e.user.code-1)) return false;
                 dirty=true;
                 break;
             }
-            if (e.user.code==6 && l->paused) break;
+            if (e.user.code==7 && l->paused) break;
+            if (l->settings) {
+                if (!activate(l,4)) return false;
+                dirty=true;
+                break;
+            }
             if (l->paused) return true;
             l->paused = true;
             if (!reset(l)) return false;
             dirty = true;
             break;
-        case SDL_EVENT_WINDOW_FOCUS_LOST:
         case SDL_EVENT_WILL_ENTER_BACKGROUND:
+        case SDL_EVENT_DID_ENTER_BACKGROUND:
+            l->background=true;
+            /* fall through */
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
         case SDL_EVENT_FINGER_CANCELED:
             l->paused = true;
             if (!reset(l)) return false;
@@ -442,8 +492,12 @@ static bool run(SDL_Renderer *r, Lab *l) {
         }
         case SDL_EVENT_WINDOW_FOCUS_GAINED:
         case SDL_EVENT_WINDOW_RESTORED:
-        case SDL_EVENT_DID_ENTER_FOREGROUND:
         case SDL_EVENT_WINDOW_EXPOSED:
+            dirty=true;
+            break;
+        case SDL_EVENT_DID_ENTER_FOREGROUND:
+            l->background=false;
+            next=0;
             dirty=true;
             break;
         case SDL_EVENT_RENDER_DEVICE_RESET:
@@ -454,6 +508,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP:
             l->source=0;
+            l->binding=e.key.key==SDLK_RETURN?KEY_ALT:KEYBOARD;
             if (!e.key.repeat && !command(l,keyboard(e.key.key),e.key.down)) return false;
             dirty=true;
             break;
@@ -488,6 +543,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
                     if (!stick(l,e.gaxis.axis,e.gaxis.value)) return false;
                     if (last!=l->selected) dirty=true;
                 } else {
+                    l->binding=(e.gbutton.button==SDL_GAMEPAD_BUTTON_EAST?ALT_ONE:PAD_ONE)+i;
                     if (!command(l,controller(e.gbutton.button),e.gbutton.down)) return false;
                     dirty=true;
                 }
