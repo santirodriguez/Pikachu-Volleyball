@@ -6,9 +6,10 @@ const {
 const {
   stepWithActionStates,
 } = require('../../../src/resources/js/input_frame.cjs');
-const {
-  InputActionState,
-} = require('../../../src/resources/js/input_actions.cjs');
+// The CPU uses its own movement logic and never consumes physical input.
+const idle = Object.freeze({});
+const cpu = { createSnapshot: () => idle };
+const feeds = [108, 48, 168, 78, 138];
 const { Rally } = require('./rally.cjs');
 
 // Use the common round lifecycle and scorekeeper with the original robot model.
@@ -18,7 +19,8 @@ class Match {
     this.model = new Rally();
     this.practice = practice;
     this.effect = 0;
-    this.cpu = new InputActionState({});
+    this.cpu = cpu;
+    this.returns = this.powers = this.chain = this.best = 0;
     const [player1, player2] = this.model.players;
     for (const p of [player1, player2]) {
       p.sound = {};
@@ -36,6 +38,12 @@ class Match {
       runEngineForNextFrame: ([frame, opponent]) => {
         if (this.core.roundEnded) return false;
         this.effect = this.model.step(frame, true, local ? opponent : null);
+        if (this.practice && (this.effect === 1 || this.effect === 2) &&
+            this.model.lastContact === 0) {
+          this.returns++;
+          if (this.effect === 2) this.powers++;
+          this.best = Math.max(this.best, ++this.chain);
+        }
         if (this.effect !== 3) return false;
         const ball = this.model.ball;
         ball.punchEffectX = ball.x;
@@ -56,6 +64,10 @@ class Match {
 
   serve(right) {
     this.model.serve(right ? 1 : 0);
+    if (this.practice) {
+      this.chain = 0;
+      this.model.ball.x = feeds[this.model.round % feeds.length];
+    }
     Object.assign(this.model.ball, {
       sound: {},
       punchEffectRadius: 0,
@@ -72,7 +84,13 @@ class Match {
   }
 
   view() {
-    const v = this.model.view();
+    const v = this.model.view(false);
+    if (this.practice) {
+      v[10] = this.returns;
+      v[11] = this.powers;
+      v[13] = this.best;
+      v[15] = this.chain;
+    }
     v[8] = this.core.scores[0];
     v[9] = this.core.scores[1];
     if (this.core.roundEnded) v[12] = 1;

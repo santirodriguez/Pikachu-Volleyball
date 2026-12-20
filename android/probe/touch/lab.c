@@ -136,6 +136,12 @@ static bool activate(Lab *l, int item) {
         bridge(1,preferences(l));
         return true;
     }
+    if (item==6) {
+        if (l->mode!=2 || !l->started) return true;
+        if (send_input(l,"repeat","",0,0,0)<0 || !read_view(l)) return false;
+        l->paused=false;
+        return reset(l);
+    }
     if (item==5) {
         l->settings=true;
         l->selected=0;
@@ -181,7 +187,7 @@ static bool command(Lab *l, char key, bool down) {
     if (!key || l->background) return true;
     if (l->paused) {
         if (!down) return true;
-        int count=l->settings?5:6;
+        int count=l->settings?5:(l->mode==2 && l->started?7:6);
         if (key=='U' || key=='L') l->selected=(l->selected+count-1)%count;
         if (key=='D' || key=='R') l->selected=(l->selected+1)%count;
         if (key=='H' || key=='J') return activate(l,l->selected);
@@ -317,13 +323,20 @@ static void court(SDL_Renderer *r, Lab *l, SDL_Rect viewport) {
     disc(r,v[BX]-3,v[BY]-3,4,0xfff9dd);
     char score[64];
     SDL_snprintf(score,sizeof(score),"%d    :    %d",v[LEFT],v[RIGHT]);
-    if(l->mode==2) SDL_snprintf(score,sizeof(score),"x %d",v[CHAIN]);
+    if(l->mode==2) {
+        SDL_snprintf(score,sizeof(score),"x %d   /   ^ %d",v[CHAIN],v[POINT]);
+        if(v[DELAY] && !l->paused) {
+            // Shrinking serve timer and a stationary marker for the opening drop.
+            box(r,v[BX]-24,256,48,4,0x183352);
+            box(r,v[BX]-v[DELAY],256,2*v[DELAY],4,0x65efd0);
+        }
+    }
     color(r,0xffffff);
     SDL_RenderDebugText(r,216-4*SDL_strlen(score),12,score);
     color(r,0xffdc93);
     const char *caption=l->mode==2?"~":l->mode==1?"5   /   x2":l->mode==3?"1P   /   2P":"1P   /   CPU";
     SDL_RenderDebugText(r,216-4*SDL_strlen(caption),280,caption);
-    if(v[DELAY] && !l->paused && v[POINT]) {
+    if(l->mode!=2 && v[DELAY] && !l->paused && v[POINT]) {
         int x = v[POINT]>0?108:324;
         box(r,x-20,55,40,23,0x151831);
         color(r,0xffffff);
@@ -367,6 +380,11 @@ static void draw(SDL_Renderer *r, Lab *l) {
         (l->started<<5) | (l->v[WIN]<<6) | (l->selected<<8) |
         (l->v[LEFT]<<12) | (l->v[RIGHT]<<16);
     if (ui!=l->previousUI) {
+        if (l->mode==2 && l->started && l->paused) {
+            bridge(5,l->v[MARK_L]);
+            bridge(6,l->v[MARK_R]);
+            bridge(7,l->v[POINT]);
+        }
         bridge(3,ui);
         l->previousUI=ui;
     }
@@ -452,12 +470,12 @@ static bool run(SDL_Renderer *r, Lab *l) {
             return true;
         case SDL_EVENT_USER:
             if (l->background) break;
-            if (e.user.code>=1 && e.user.code<=6) {
+            if (e.user.code>=1 && e.user.code<=7) {
                 if (l->paused && !activate(l,e.user.code-1)) return false;
                 dirty=true;
                 break;
             }
-            if (e.user.code==7 && l->paused) break;
+            if (e.user.code==8 && l->paused) break;
             if (l->settings) {
                 if (!activate(l,4)) return false;
                 dirty=true;

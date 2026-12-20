@@ -52,9 +52,20 @@ final class RallyPanel extends FrameLayout {
         {"触控设置","方向键在左","方向键在右","标准尺寸","大尺寸","不透明度","重置触控设置","返回"}
     };
 
+    private static final String[][] PRACTICE = {
+        {"Repeat serve","Returns","Power hits","Best streak","Follow the turquoise marker before the drop."},
+        {"Repetir saque","Devoluciones","Remates","Mejor racha","Seguí la marca turquesa antes de que caiga la pelota."},
+        {"Repeteix el servei","Devolucions","Rematades","Millor ratxa","Segueix la marca turquesa abans que caigui la pilota."},
+        {"서브 다시 하기","받아치기","강타","최고 연속 기록","공이 떨어지기 전에 청록색 표시를 따라가세요."},
+        {"サーブをやり直す","返球","強打","最高連続返球","ボールが落ちる前に水色の目印を追いましょう。"},
+        {"重复发球","回球","扣球","最佳连击","球落下前，请跟随青绿色标记。"}
+    };
+    private final int[] stats = new int[3];
+    void setPracticeStat(int index, int value) { stats[index]=value; }
+
     private final SharedPreferences prefs;
     private final ScrollView sheet;
-    private final Button[] rows = new Button[6];
+    private final Button[] rows = new Button[7];
     private final TextView title, hint;
     private final Button pause;
     private int language, state = -1;
@@ -122,7 +133,7 @@ final class RallyPanel extends FrameLayout {
         pause.setPadding(0,0,0,0);
         pause.setSoundEffectsEnabled(false);
         paint(pause,0xff94c0ec,false);
-        pause.setOnClickListener(v -> choose(6));
+        pause.setOnClickListener(v -> choose(7));
         addView(pause,new LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END));
         sheet.setVisibility(GONE);
         pause.setVisibility(GONE);
@@ -175,6 +186,12 @@ final class RallyPanel extends FrameLayout {
         String[] labels= new String[]{word(winner!=0?Key.AGAIN:started?Key.RESUME:Key.PLAY),
                 word(active?Key.END:modes[mode]),word((flags&1)!=0?Key.JUMP:Key.PAD),
                 word((flags&2)!=0?Key.OFF:Key.ON),word(Key.LANGUAGE)+"  ·  "+NAMES[language],controls[0]};
+        String[] drill=PRACTICE[language];
+        boolean practicing=mode==2 && started;
+        if (practicing) {
+            labels=java.util.Arrays.copyOf(labels,7);
+            labels[6]=drill[0];
+        }
         if (settings) {
             title.setText(controls[0]);
             labels=new String[]{controls[(flags&(1<<21))!=0?2:1],
@@ -191,7 +208,11 @@ final class RallyPanel extends FrameLayout {
             paint(b,i==0?0xff65efd0:0xffa2c9f3,i==selected);
         }
         hint.setVisibility(settings?GONE:VISIBLE);
-        hint.setText(word(mode==3?Key.LOCAL_HELP:Key.GUIDE));
+        String help=mode==2?drill[4]:word(mode==3?Key.LOCAL_HELP:Key.GUIDE);
+        if (practicing) {
+            help=drill[1]+" "+stats[0]+"  ·  "+drill[2]+" "+stats[1]+"  ·  "+drill[3]+" "+stats[2];
+        }
+        hint.setText(help);
         if(entering) sheet.scrollTo(0,0);
         sheet.post(() -> {
             if (state!=flags || !paused) return;

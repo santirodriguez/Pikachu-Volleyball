@@ -88,3 +88,35 @@ assert(v[0] === 102 && v[3] === 330);
 send('restart', '', 3);
 for (let i = 0; i < 45; i++) send('step');
 assert(globalThis.view()[3] === 324);
+
+// A fresh jump up to two steps before landing is consumed exactly once.
+for (const side of [0, 1]) {
+  const model = new Rally();
+  const p = model.players[side];
+  p.y = 225;
+  p.vy = 5;
+  model.move(p, side, 0, true, false);
+  model.move(p, side, 0, false, false);
+  assert(p.y === 234);
+  model.move(p, side, 0, false, false);
+  assert(p.y < 234 && p.buffer === 0);
+  for (let i = 0; i < 50; i++) model.move(p, side, 0, true, false);
+  assert(p.y === 234);
+}
+
+// A practice rally counts the human's contacts only, including powered hits.
+const drill = new Match(true);
+const controls = new TouchActions();
+function contact(side, power) {
+  const model = drill.model;
+  model.wait = model.block = 0;
+  model.players[side].swing = power ? 4 : 0;
+  Object.assign(model.ball, { x: model.players[side].x, y: 207, vx: 0, vy: 1 });
+  drill.tick(controls);
+}
+contact(0, false);
+contact(1, false);
+contact(0, true);
+assert(drill.returns === 2 && drill.powers === 1 && drill.best === 2);
+drill.serve(false);
+assert(drill.chain === 0 && drill.best === 2 && drill.returns === 2);

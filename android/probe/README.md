@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .rally7 suffix keeps previous
+the same touch argument and apksigner. The .rally8 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -94,6 +94,20 @@ music. Do not use this exercise to certify product physics or latency.
 - Pause via the upper right control or Back. Back closes touch settings first, then exits from the pause menu.
   Focus loss, rotation, controller removal and touch cancellation pause
   play and clear input. Resume explicitly.
+
+## Practice
+
+Five opening drops cycle from the center to alternating sides. Watch the
+turquoise timer below the drop. The top line shows the current chain of
+human returns (x) and session best (^). CPU contacts never increase
+either count. A power hit counts as one return and one power hit.
+Pause for totals or select Repeat serve to reset the current drop and
+clear movement without losing the session best or totals. Ending practice
+and starting a new session clears the statistics. Nothing is uploaded.
+
+A fresh jump press in the last two simulation steps before landing
+can trigger one jump on landing. Holding the button never auto-repeats.
+Pause, input cancellation and serve resets clear queued jumps.
 
 ## Touch controls
 
@@ -142,3 +156,18 @@ bindings, scoring, both serve sides, practice,
 local input isolation, reset, short presses and bonus scoring. Node and
 QuickJS compare bundled match traces. Physical QA still needs real
 controller connect/disconnect, accessibility and audio output checks.
+
+## Simulation benchmark
+
+After running the touch checks, append the benchmark to the same bundle
+used by the APK. Run with the same QuickJS build on both revisions.
+
+```sh
+cat build/touchAssets/touch.js touch/benchmark.js > build/benchmark.js
+qjs build/benchmark.js
+```
+
+The first number is a checksum of selected match state and effects.
+The second is elapsed milliseconds for 25,000 touch-only steps after
+3,000 warmup steps. Alternate run order and compare medians only when
+checksums agree. This excludes SDL, rendering, Android and physical input.

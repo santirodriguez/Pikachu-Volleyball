@@ -25,7 +25,7 @@ public final class ProbeActivity extends SDLActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (getPackageName().endsWith(".rally7") && mLayout != null) {
+        if (getPackageName().endsWith(".rally8") && mLayout != null) {
             panel = new RallyPanel(this);
             mLayout.addView(panel, new android.widget.RelativeLayout.LayoutParams(-1,-1));
         }
@@ -70,11 +70,12 @@ public final class ProbeActivity extends SDLActivity {
                 return 0;
             }
         }
-        if (op == 3 || op == 4) {
+        if (op >= 3 && op <= 7) {
             ui.post(() -> {
                 if (panel == null || isDestroyed()) return;
                 if (op == 3) panel.update(value);
-                else panel.cycle();
+                else if (op == 4) panel.cycle();
+                else panel.setPracticeStat(op-5,value);
             });
         } else if (op == 1) {
             getPreferences(MODE_PRIVATE).edit().putInt("controls_v1", value).apply();

@@ -42,6 +42,30 @@ send('press','H');
 send('reset');
 expect(4);
 send('restart','',2);
+const drops = new Set();
+for (let i=0;i<5;i++) {
+  const x = globalThis.view()[6];
+  drops.add(x);
+  send('press','R');
+  send('step');
+  send('repeat');
+  send('step');
+  const replay = globalThis.view();
+  if (replay[6]!==x || replay[0]!==108 || replay[15]!==0)
+    throw new Error('Repeat changed the feed or retained input');
+  let landed = false;
+  for (let t=0;t<1000;t++) {
+    if (send('step')===3) { landed=true; break; }
+  }
+  if (!landed) throw new Error('Missing practice landing');
+}
+if (drops.size!==5) throw new Error('Missing feed variation');
+const stats = () => [10,11,13].map(i => globalThis.view()[i]).join(',');
+const before = stats();
+send('repeat');
+if (before!==stats() || !globalThis.view()[10]) throw new Error('Lost practice results');
+send('restart','',2);
+if (stats()!=='0,0,0') throw new Error('Stale session');
 let landings = 0;
 for (let i=0;i<2000;i++) {
   if (send('step')===3) landings++;

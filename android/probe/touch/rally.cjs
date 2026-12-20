@@ -3,7 +3,7 @@
 // Original drill for evaluating controls. Screen coordinates, 25 steps/s.
 // A moving landing beacon doubles the point value. No production rules here.
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-const bot = () => ({ x: 0, y: 0, vy: 0, swing: 0, ready: true });
+const bot = () => ({ x: 0, y: 0, vy: 0, swing: 0, ready: true, buffer: 0 });
 class Rally {
   constructor() {
     this.players = [bot(), bot()];
@@ -25,7 +25,13 @@ class Rally {
   }
   move(p, i, x, jump, hit) {
     p.x = clamp(p.x + x * 6, 20 + i * 216, 196 + i * 216);
-    if (jump && p.ready && p.y === 234) p.vy = -13;
+    // Keep a fresh human press for up to two steps before landing.
+    if (jump && p.ready) p.buffer = 3;
+    if (p.buffer && p.y === 234) {
+      p.vy = -13;
+      p.buffer = 0;
+    }
+    if (p.buffer) p.buffer--;
     p.ready = !jump;
     p.y = Math.min(234, p.y + p.vy);
     p.vy = p.y === 234 ? 0 : p.vy + 0.82;
@@ -57,6 +63,7 @@ class Rally {
         near && b.y > 175 && this.streak % 4 === 3
       );
     }
+    if (!opponent) c.buffer = 0;
     if (this.wait) {
       this.wait--;
       return 0;
@@ -83,6 +90,7 @@ class Rally {
         Math.hypot(b.x - p.x, b.y - p.y) > reach
       )
         continue;
+      this.lastContact = i;
       this.streak++;
       this.block = 6;
       const aim =
@@ -129,7 +137,7 @@ class Rally {
   beacon(side) {
     return (side ? 108 : 324) + 62 * Math.sin(this.time * 0.045);
   }
-  view() {
+  view(gold = true) {
     const [a, b] = this.players;
     return [
       a.x,
@@ -141,8 +149,8 @@ class Rally {
       this.ball.x,
       this.ball.y,
       ...this.score,
-      this.beacon(1),
-      this.beacon(0),
+      gold ? this.beacon(1) : 0,
+      gold ? this.beacon(0) : 0,
       this.wait,
       this.last,
       this.winner,

@@ -17,6 +17,7 @@ const bindings = {
   moveDown: 'D',
   powerHit: 'H',
 };
+let padUsed = false;
 const pad = new InputActionState(bindings);
 const other = new InputActionState(bindings);
 let otherJump = false;
@@ -36,10 +37,12 @@ const combined = {
   createSnapshot(inRound) {
     if (!inRound) pad.reset();
     const snapshot = touch.createSnapshot(inRound);
-    const extra = pad.createSnapshot(inRound);
-    for (const action of Object.keys(extra.down)) {
-      snapshot.down[action] ||= extra.down[action];
-      snapshot.pressed[action] ||= extra.pressed[action];
+    if (padUsed) {
+      const extra = pad.createSnapshot(inRound);
+      for (const action of Object.keys(extra.down)) {
+        snapshot.down[action] ||= extra.down[action];
+        snapshot.pressed[action] ||= extra.pressed[action];
+      }
     }
     if (inRound && jumpPending) snapshot.down.moveUp = true;
     jumpPending = false;
@@ -68,6 +71,7 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       other.handleKeyUp(id);
       break;
     case 'press':
+      padUsed = true;
       if ((id === 'U' || id === 'J') && !pad.isActionDown('moveUp'))
         jumpPending = true;
       pad.handleKeyDown(id);
@@ -75,9 +79,15 @@ globalThis.dispatch = (op, id, zone, x, y) => {
     case 'release':
       pad.handleKeyUp(id);
       break;
+    case 'repeat':
+      if (mode !== 2) return 0;
+      game.serve(false);
+      // Fall through to clear held inputs.
     case 'reset':
+      for (const p of (game.model || game).players) p.buffer = 0;
       other.reset();
       otherJump = false;
+      padUsed = false;
       pad.reset();
       jumpPending = false;
       direction = 4;
@@ -96,6 +106,7 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       game = mode === 1 ? new Rally() : new Match(mode === 2, mode === 3);
       other.reset();
       otherJump = false;
+      padUsed = false;
       pad.reset();
       jumpPending = false;
       direction = 4;
