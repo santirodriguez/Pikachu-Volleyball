@@ -22,8 +22,9 @@ for (const file of ['images/menu-sunset.png', 'images/language-flags.png', 'soun
 }
 console.log('Production precache inventory passed.');
 
-const chrome = '/usr/bin/google-chrome';
+const chrome = process.env.PV_CHROME_PATH || '/usr/bin/google-chrome';
 if (!existsSync(chrome)) {
+  assert.ok(!process.env.PV_CHROME_PATH, 'Browser not found at PV_CHROME_PATH: ' + chrome);
   console.log('Browser smoke skipped. Google Chrome for Linux is unavailable.');
   return;
 }
