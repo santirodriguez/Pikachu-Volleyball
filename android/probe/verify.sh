@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Inspect the actual package. Check both ZIP offsets and ELF load segments.
+set -euo pipefail
+apk=${1:?pass the probe APK}
+tools="${ANDROID_HOME:?}/build-tools/36.0.0"
+"$tools/zipalign" -c -P 16 4 "$apk"
+badging=$("$tools/aapt" dump badging "$apk")
+grep -Fq "package: name='org.cajapersonal.runtimeprobe'" <<< "$badging"
+grep -Fxq "sdkVersion:'26'" <<< "$badging"
+grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
+if grep -q '^uses-permission' <<< "$badging"; then
+    echo "Unexpected permission in runtime probe" >&2
+    exit 1
+fi
+python3 - "$apk" <<'PY'
+from struct import unpack_from
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as package:
+    files = package.namelist()
+    machines = {'arm64-v8a': 183, 'x86_64': 62}
+    libraries = {f'lib/{abi}/lib{name}.so': machine
+                 for abi, machine in machines.items() for name in ('main', 'SDL3')}
+    assets = {'assets/pulse.js', 'assets/QuickJS.txt', 'assets/SDL.txt'}
+    if set(f for f in files if f.startswith(('lib/', 'assets/'))) != libraries.keys() | assets:
+        sys.exit('Unexpected library or asset inventory')
+    for path, machine in libraries.items():
+        data = package.read(path)
+        if data[:6] != b'\x7fELF\x02\x01' or unpack_from('<H', data, 18)[0] != machine:
+            sys.exit(f'Incorrect architecture: {path}')
+        start, = unpack_from('<Q', data, 32)
+        size, count = unpack_from('<HH', data, 54)
+        loads = 0
+        for index in range(count):
+            header = unpack_from('<IIQQQQQQ', data, start + index * size)
+            if header[0] == 1:
+                loads += 1
+                if header[-1] < 16384 or (header[2] - header[3]) % 16384:
+                    sys.exit(f'Invalid 16 KB alignment: {path}')
+        if not loads:
+            sys.exit(f'No loadable segments: {path}')
+        print(f'{path}: {loads} aligned load segments')
+PY

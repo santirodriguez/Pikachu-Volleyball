@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application' version '8.11.1'
+}
+
+android {
+    namespace 'org.cajapersonal.runtimeprobe'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    ndkVersion '28.2.13676358'
+
+    defaultConfig {
+        applicationId 'org.cajapersonal.runtimeprobe'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1-probe'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        externalNativeBuild {
+            cmake { targets 'main', 'SDL3-shared' }
+        }
+    }
+    sourceSets.main.java.srcDir '.deps/sdl/android-project/app/src/main/java'
+    sourceSets.main.assets.srcDir '.deps/licenses'
+    externalNativeBuild {
+        cmake {
+            path file('CMakeLists.txt')
+            version '3.31.6'
+        }
+    }
+    buildTypes {
+        debug { signingConfig = null }
+    }
+}
