@@ -5,14 +5,16 @@ apk=${1:?pass the probe APK}
 tools="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
-grep -Fq "package: name='org.cajapersonal.runtimeprobe'" <<< "$badging"
+package=org.cajapersonal.runtimeprobe
+if [[ ${2:-} == touch ]]; then package+=.touch; fi
+grep -Fq "package: name='$package'" <<< "$badging"
 grep -Fxq "sdkVersion:'26'" <<< "$badging"
 grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
 if grep -q '^uses-permission' <<< "$badging"; then
     echo "Unexpected permission in runtime probe" >&2
     exit 1
 fi
-python3 - "$apk" <<'PY'
+python3 - "$apk" "$package" <<'PY'
 from struct import unpack_from
 import sys
 import zipfile
@@ -23,6 +25,8 @@ with zipfile.ZipFile(sys.argv[1]) as package:
     libraries = {f'lib/{abi}/lib{name}.so': machine
                  for abi, machine in machines.items() for name in ('main', 'SDL3')}
     assets = {'assets/pulse.js', 'assets/QuickJS.txt', 'assets/SDL.txt'}
+    if sys.argv[2].endswith('.touch'):
+        assets.add('assets/touch.js')
     if set(f for f in files if f.startswith(('lib/', 'assets/'))) != libraries.keys() | assets:
         sys.exit('Unexpected library or asset inventory')
     for path, machine in libraries.items():

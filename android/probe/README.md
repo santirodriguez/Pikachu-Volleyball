@@ -50,3 +50,35 @@ to compare contact sequences including overlapping and simultaneous edges.
 This is an event-driven surface. The count is kept only in memory. It
 does not benchmark continuous rendering, music streaming or gameplay
 latency. Debug logs contain the count, input mask and pause state.
+
+## Touch comparison (optional)
+
+Use the same toolchain and prepared dependencies, plus the locked Node
+dependencies at the repository root. From android/probe, rebuild the JS
+asset before each comparison build. The default build remains Pulse Lab.
+
+```sh
+QJS=/path/to/qjs bash touch/check.sh
+gradle -PtouchLab assembleDebug
+bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
+```
+
+Sign only with a disposable test key and verify the signed APK with
+the same touch argument and apksigner. The separate package suffix
+.touch allows comparison without replacing the initial probe.
+
+The top button shows the current layout followed by the alternative.
+Switching clears counters and contacts. A uses an eight-way left pad
+with jump on up. B separates jump from movement and supports a slide
+from Jump to Hit. Compare diagonal jumps, jump plus hit, quick reversals
+and down plus hit. The counters report sampled jumps and hits, not raw
+finger contacts or successful in-game moves. Back pauses, a fresh tap
+resumes and a second Back while paused exits. Rotation or cancellation
+clears both controls. The short contact tone is independent of the counters.
+
+This is a neutral input fixture. It samples on demand at up to 25 Hz
+using the shared frame converter, without running a match. Call reset on
+cancellation, focus loss or transition before reusing a TouchActions
+instance. Pass stable IDs and pad coordinates normalized to half extents.
+In a match use stepWithActionStates to avoid consuming taps on skipped
+ticks. The app does not select a final layout or measure physical latency.
