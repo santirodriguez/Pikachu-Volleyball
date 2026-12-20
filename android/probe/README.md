@@ -2,8 +2,9 @@
 
 Standalone Android runtime experiment. The two pads feed a local QuickJS
 function that counts rising edges. SDL3 owns the surface and event loop.
-There are no game assets, game rules, network permissions or production
-signing settings here. The probe has its own application ID and version.
+The default target contains no game assets or rules. Neither variant
+requires network permissions or production signing settings. Each probe
+has a separate application ID and version.
 
 ## Build an unsigned test APK
 
@@ -64,28 +65,47 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .rally suffix keeps previous
+the same touch argument and apksigner. The .rally5 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
 
-Pulse Rally is an original control exercise with two floating robots.
-It has its own scoring and motion to exercise the input adapter in
-context. It is isolated from production builds. Do not use its timing,
-bot behavior or scoring as a reference for simulation parity.
+Pulse Rally uses two original robots and a separate movement model.
+The Match and Practice modes adapt this model to the shared GameCore and
+stepWithActionStates. Match uses the common scorekeeper, round transitions
+and slow motion with a five-point limit. The host draws only the compact
+robot view. It does not ship the product physics, graphics, voices or
+music. Do not use this exercise to certify product physics or latency.
 
-- First to five wins. Return a descending ball by positioning the
-  turquoise robot under it. Hit extends reach briefly and speeds the return.
-  A moving gold strip on the opposite floor awards two points.
-- Switch layouts with the blue button at the start or during pause.
-  A uses the pad for jumping. B supports sliding from Jump to Hit.
-  Layout selection lasts for the current session.
-- Pause via the top right button or Back. Back exits from pause.
-  Focus loss, rotation and cancellation clear input. Resume explicitly.
-  Rematch clears scores and keeps the layout. Audio is the probe's
-  contact tone only.
+## Play and settings
 
-For the host integration, pass stable IDs and normalize coordinates
-relative to pad half extents. Reset contacts on cancellation or focus loss.
-The drill samples the shared frame converter directly. Production hosts
-must use stepWithActionStates to preserve pending taps on skipped ticks.
+- Match starts with the turquoise robot. Move under the descending ball.
+  Hit temporarily extends reach and speeds up the return. First to five wins.
+- Gold retains the independent drill. A landing on the moving gold strip
+  earns two points. Practice resets after a landing without scoring.
+- Tap the mode row before starting. During a match this row ends the
+  match and returns to the mode selector. Rematch resets the scores.
+- Layout A jumps with the top of the directional pad. Layout B adds a
+  separate Jump button with slide transfer to Hit. The audio row toggles
+  short Android tones on returns, power hits and points. The activity
+  requests temporary audio focus and releases it after playback or pause.
+- Mode, layout and mute are stored together in private preferences.
+  Process recreation opens the menu. Live scores are intentionally transient.
+- Pause via the upper right control or Back. Back exits when paused.
+  Focus loss, rotation, controller removal and touch cancellation pause
+  play and clear input. Resume explicitly.
+
+## Other inputs
+
+One SDL gamepad controls the left robot. Use the D-pad or left stick,
+south for jump, west or east for hit and Start to pause or resume.
+The stick has separate activation and release thresholds. Use directions
+to select a menu row and a face button to activate it. On a keyboard,
+use arrows, Space to jump, Z or Enter to hit, and P to pause or resume.
+Key repeats are ignored. These are single-player controls. A second
+human player, localized menus and screen reader navigation are pending.
+
+The check script tests score limits, round transitions, both serve sides,
+practice resets, input cancellation, quick presses and bonus scoring.
+Node and QuickJS compare the bundled match traces. Device QA still needs
+real controller connect/disconnect and audible output checks.

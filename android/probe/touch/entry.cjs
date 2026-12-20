@@ -6,7 +6,36 @@ const {
 
 const { Rally } = require('./rally.cjs');
 let direction = 4;
-let game = new Rally();
+const { Match } = require('./match.cjs');
+const {
+  InputActionState,
+} = require('../../../src/resources/js/input_actions.cjs');
+const pad = new InputActionState({
+  moveLeft: 'L',
+  moveRight: 'R',
+  moveUp: ['U', 'J'],
+  moveDown: 'D',
+  powerHit: 'H',
+});
+let mode = 0;
+let game = new Match();
+let jumpPending = false;
+const combined = {
+  createSnapshot(inRound) {
+    if (!inRound) pad.reset();
+    const snapshot = touch.createSnapshot(inRound);
+    const extra = pad.createSnapshot(inRound);
+    for (const action of Object.keys(extra.down)) {
+      snapshot.down[action] ||= extra.down[action];
+      snapshot.pressed[action] ||= extra.pressed[action];
+    }
+    if (inRound && jumpPending) snapshot.down.moveUp = true;
+    jumpPending = false;
+    const frame = createFrameInputFromActionSnapshot(snapshot);
+    direction = frame.xDirection + 1 + 3 * (frame.yDirection + 1);
+    return snapshot;
+  },
+};
 globalThis.view = () => game.view();
 let touch = new TouchActions();
 const zones = ['outside', 'pad', 'hit', 'jump'];
@@ -18,7 +47,18 @@ globalThis.dispatch = (op, id, zone, x, y) => {
     case 'B':
       touch = new TouchActions(op);
       break;
+    case 'press':
+      if ((id === 'U' || id === 'J') && !pad.isActionDown('moveUp'))
+        jumpPending = true;
+      pad.handleKeyDown(id);
+      break;
+    case 'release':
+      pad.handleKeyUp(id);
+      break;
     case 'reset':
+      pad.reset();
+      jumpPending = false;
+      direction = 4;
       touch.reset();
       break;
     case 'start':
@@ -30,21 +70,26 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       touch.end(id);
       break;
     case 'restart':
-      game = new Rally();
+      mode = zone || 0;
+      game = mode === 1 ? new Rally() : new Match(mode === 2);
+      pad.reset();
+      jumpPending = false;
+      direction = 4;
       touch.reset();
       break;
     case 'direction':
       return direction;
     case 'step': {
+      if (mode !== 1) return game.tick(combined);
       const frame = createFrameInputFromActionSnapshot(
-        touch.createSnapshot(true)
+        combined.createSnapshot(true)
       );
       direction = frame.xDirection + 1 + 3 * (frame.yDirection + 1);
       return game.step(frame);
     }
     case 'sample': {
       const frame = createFrameInputFromActionSnapshot(
-        touch.createSnapshot(true)
+        combined.createSnapshot(true)
       );
       return (
         frame.xDirection + 1 + 3 * (frame.yDirection + 1) + 9 * frame.powerHit

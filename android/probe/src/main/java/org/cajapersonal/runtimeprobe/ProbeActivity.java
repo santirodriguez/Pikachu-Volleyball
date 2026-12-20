@@ -47,24 +47,55 @@ public final class ProbeActivity extends SDLActivity {
         return true;
     }
 
-    // An independent, short sound on contact tests the platform audio path.
+    // Only the original two-pad probe beeps on raw contact.
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && hasWindowFocus()) {
-            if (!acquired && audio != null) {
-                acquired = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-            }
-            if (acquired) {
-                try {
-                    if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 20);
-                    tone.startTone(ToneGenerator.TONE_PROP_BEEP, 45);
-                } catch (RuntimeException unavailable) {
-                    releaseAudio();
-                }
-                ui.removeCallbacks(release);
-                ui.postDelayed(release, 150);
-            }
+        if (getPackageName().equals("org.cajapersonal.runtimeprobe")
+                && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            playCue(0);
         }
         return super.dispatchTouchEvent(event);
+    }
+
+    // Called on the SDL thread. Keep preferences local and audio on the UI thread.
+    public int rallyBridge(int op, int value) {
+        if (op == 0) {
+            try {
+                return getPreferences(MODE_PRIVATE).getInt("controls_v1", 0);
+            } catch (ClassCastException invalid) {
+                return 0;
+            }
+        }
+        if (op == 1) {
+            getPreferences(MODE_PRIVATE).edit().putInt("controls_v1", value).apply();
+        } else if (op == 2) {
+            ui.post(() -> {
+                if (value == 0) releaseAudio();
+                else playCue(value);
+            });
+        }
+        return 0;
+    }
+
+    private void playCue(int cue) {
+        if (!hasWindowFocus() || isFinishing() || isDestroyed() || audio == null) return;
+        try {
+            if (!acquired) {
+                acquired = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            }
+            if (!acquired) return;
+            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, cue == 0 ? 20 : 36);
+            int type = cue == 3 ? ToneGenerator.TONE_PROP_ACK :
+                cue == 2 ? ToneGenerator.TONE_PROP_BEEP2 : ToneGenerator.TONE_PROP_BEEP;
+            int duration = cue == 0 ? 45 : cue == 1 ? 80 : 175;
+            if (!tone.startTone(type, duration)) {
+                releaseAudio();
+                return;
+            }
+            ui.removeCallbacks(release);
+            ui.postDelayed(release, duration + 105);
+        } catch (RuntimeException unavailable) {
+            releaseAudio();
+        }
     }
 
     private void releaseAudio() {

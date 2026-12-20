@@ -1,0 +1,83 @@
+'use strict';
+const { GameCore } = require('../../../src/resources/js/game_core.cjs');
+const {
+  GAME_STATE_IDS,
+} = require('../../../src/resources/js/game_lifecycle.cjs');
+const {
+  stepWithActionStates,
+} = require('../../../src/resources/js/input_frame.cjs');
+const {
+  InputActionState,
+} = require('../../../src/resources/js/input_actions.cjs');
+const { Rally } = require('./rally.cjs');
+
+// Use the common round lifecycle and scorekeeper with the original robot model.
+// The separate Gold exercise remains responsible for its own bonus scoring.
+class Match {
+  constructor(practice = false) {
+    this.model = new Rally();
+    this.practice = practice;
+    this.effect = 0;
+    this.cpu = new InputActionState({});
+    const [player1, player2] = this.model.players;
+    for (const p of [player1, player2]) {
+      p.sound = {};
+      p.isComputer = p === player2;
+      // The ball's serve callback resets both robots together.
+      p.initializeForNewRound = () => {};
+    }
+    const physics = {
+      player1,
+      player2,
+      get ball() {
+        return this.model.ball;
+      },
+      model: this.model,
+      runEngineForNextFrame: ([frame]) => {
+        if (this.core.roundEnded) return false;
+        this.effect = this.model.step(frame, true);
+        if (this.effect !== 3) return false;
+        const ball = this.model.ball;
+        ball.punchEffectX = ball.x;
+        ball.punchEffectY = ball.y;
+        ball.sound.ballTouchesGround = true;
+        this.model.last = ball.x < 216 ? -1 : 1;
+        this.model.round++;
+        if (this.practice) this.serve(false);
+        return true;
+      },
+    };
+    this.core = new GameCore({ physics, groundHalfWidth: 216 });
+    this.core.winningScore = 5;
+    this.core.setPracticeMode(practice);
+    this.core.transitionTo(GAME_STATE_IDS.ROUND);
+    this.serve(false);
+  }
+
+  serve(right) {
+    this.model.serve(right ? 1 : 0);
+    Object.assign(this.model.ball, {
+      sound: {},
+      punchEffectRadius: 0,
+      initializeForNewRound: (side) => this.serve(side),
+    });
+  }
+
+  tick(state) {
+    this.effect = 0;
+    if (this.core.gameEnded) return 0;
+    const result = stepWithActionStates(this.core, [state, this.cpu]);
+    if (result.effects.some(([name]) => name === 'game.drawScores')) return 3;
+    return this.effect;
+  }
+
+  view() {
+    const v = this.model.view();
+    v[8] = this.core.scores[0];
+    v[9] = this.core.scores[1];
+    if (this.core.roundEnded) v[12] = 1;
+    if (this.core.gameEnded) v[14] = this.core.isPlayer2Serve ? 2 : 1;
+    return v;
+  }
+}
+module.exports = { Match };

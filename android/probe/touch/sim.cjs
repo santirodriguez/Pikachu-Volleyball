@@ -39,3 +39,27 @@ assert(globalThis.view()[1] < 234 && globalThis.view()[2] > 0);
 send('reset');
 send('restart');
 assert(globalThis.view()[1] === 234 && globalThis.view()[2] === 0);
+
+const { Match } = require('./match.cjs');
+const { TouchActions } = require('../../../src/resources/js/touch_actions.cjs');
+for (const side of [0, 1]) {
+  const m = new Match();
+  const t = new TouchActions();
+  m.model.ball.x = side === 0 ? 340 : 90;
+  m.model.ball.y = 246;
+  m.model.block = 3;
+  m.model.wait = 0;
+  assert(m.tick(t) === 3);
+  assert(m.core.scores[side] === 1 && m.core.slowMotionFramesLeft === 6);
+  for (let i = 0; i < 29; i++) assert(m.tick(t) === 0);
+  assert(m.core.scores[side] === 1);
+  for (let i = 0; i < 90 && m.core.roundEnded; i++) m.tick(t);
+  assert(!m.core.roundEnded && m.model.ball.x === (side === 0 ? 108 : 324));
+  m.core.scores[side] = 4;
+  m.model.ball.x = side === 0 ? 340 : 90;
+  m.model.ball.y = 246;
+  m.model.block = 3;
+  m.model.wait = 0;
+  assert(m.tick(t) === 3 && m.view()[14] === side + 1);
+  assert(m.tick(t) === 0 && m.core.scores[side] === 5);
+}

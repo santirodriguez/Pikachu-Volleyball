@@ -31,7 +31,7 @@ class Rally {
     p.vy = p.y === 234 ? 0 : p.vy + 0.82;
     p.swing = hit ? 7 : Math.max(0, p.swing - 1);
   }
-  step(frame) {
+  step(frame, managed = false) {
     if (this.winner) return 0;
     const b = this.ball,
       [a, c] = this.players;
@@ -93,6 +93,7 @@ class Rally {
       return p.swing ? 2 : 1;
     }
     if (b.y >= 246) {
+      if (managed) return 3;
       const side = b.x < 216 ? 1 : 0;
       const bonus = Math.abs(b.x - this.beacon(side)) < 26;
       this.score[side] += bonus ? 2 : 1;

@@ -29,10 +29,31 @@ expect(4);
 send('start', '1', 1, -1, 0);
 send('reset');
 expect(4);
+send('press','J');
+send('release','J');
+send('press','H');
+send('release','H');
+expect(10);
+expect(4);
+send('press','L');
+send('press','H');
+send('reset');
+expect(4);
+send('restart','',2);
+let landings = 0;
+for (let i=0;i<2000;i++) {
+  if (send('step')===3) landings++;
+  const v=globalThis.view();
+  if (v[8] || v[9] || v[14]) throw new Error('Scoring during practice');
+}
+if(!landings) throw new Error('No practice reset');
+send('restart','',1);
+for(let i=0;i<2000 && !globalThis.view()[14];i++) send('step');
+if(globalThis.view()[9] !== 6) throw new Error('Gold bonus missing');
 for (const layout of ['A', 'B']) {
   send(layout);
   send('restart');
-  for (let tick = 0; tick < 1000 && !globalThis.view()[14]; tick++) {
+  for (let tick = 0; tick < 3000 && !globalThis.view()[14]; tick++) {
     send('step');
     const state = globalThis.view();
     if (!state.every(Number.isFinite)) throw new Error('Invalid view');
