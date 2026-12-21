@@ -8,7 +8,7 @@
 typedef struct {
     JSContext *ctx;
     JSValue dispatch, view, frame;
-    SDL_Texture *atlas;
+    SDL_Texture *atlas, *court;
     SDL_FRect pad, hit, jump;
     SDL_Gamepad *devices[2];
     int previousUI, source;
@@ -319,7 +319,6 @@ static void draw(SDL_Renderer *r, Lab *l) {
     if (v.w < 1 || v.h < 1) return;
     color(r,0x0c172b);
     SDL_RenderClear(r);
-    SDL_SetTextureScaleMode(l->atlas,l->smooth?SDL_SCALEMODE_LINEAR:SDL_SCALEMODE_NEAREST);
     if (!render_atlas(r,l,v)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"Atlas frame failed");
         SDL_Event quit={.type=SDL_EVENT_QUIT};
@@ -599,6 +598,7 @@ done:
     }
     if (rt) JS_FreeRuntime(rt);
     for (int i=0;i<2;i++) if (lab.devices[i]) SDL_CloseGamepad(lab.devices[i]);
+    SDL_DestroyTexture(lab.court);
     SDL_DestroyTexture(lab.atlas);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
