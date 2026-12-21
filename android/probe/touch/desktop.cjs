@@ -1,0 +1,167 @@
+'use strict';
+const { createGameCore } = require('../../../src/resources/js/shared_core.js');
+const {
+  createNativeRenderState,
+} = require('../../../src/resources/js/native_render_state.js');
+const {
+  GAME_STATE_IDS,
+} = require('../../../src/resources/js/game_lifecycle.cjs');
+const {
+  stepWithActionStates,
+} = require('../../../src/resources/js/input_frame.cjs');
+
+const idle = { createSnapshot: () => ({ down: {}, pressed: {} }) };
+const feeds = [56, 108, 164, 84, 140];
+
+class DesktopMatch {
+  constructor(mode) {
+    this.mode = mode;
+    this.render = createNativeRenderState('sharp');
+    this.core = createGameCore({
+      isPlayer1Computer: false,
+      isPlayer2Computer: mode !== 3,
+    });
+    this.core.winningScore = 5;
+    this.core.setPracticeMode(mode === 2);
+    this.render.applyEffects(this.core.finish().effects);
+    this.core.transitionTo(GAME_STATE_IDS.START_OF_NEW_GAME);
+    this.time =
+      this.feed =
+      this.returns =
+      this.best =
+      this.chain =
+      this.powers =
+        0;
+    this.markers = [108, 324];
+    this.jump = [{}, {}];
+    this.players = [this.core.physics.player1, this.core.physics.player2];
+    this.inputs = this.players.map((player, index) => ({
+      createSnapshot: (active) => {
+        const input = this.sources[index].createSnapshot(active);
+        if (player.isComputer || !active) {
+          this.jump[index] = {};
+          return input;
+        }
+        const pending = this.jump[index];
+        const up = input.down.moveUp;
+        if (up && !pending.held) pending.steps = 3;
+        pending.held = up;
+        if (pending.steps > 0) {
+          if (player.y === 244 && player.state < 3) {
+            input.down.moveUp = true;
+            pending.steps = 0;
+          } else pending.steps--;
+        } else if (up && player.y === 244) input.down.moveUp = false;
+        return input;
+      },
+    }));
+    // Apply the optional Gold bonus before the shared score and win checks.
+    if (mode === 1) {
+      const physics = this.core.physics;
+      const advance = physics.runEngineForNextFrame.bind(physics);
+      physics.runEngineForNextFrame = (inputs) => {
+        const landed = advance(inputs);
+        if (landed && !this.core.roundEnded && !this.core.gameEnded) {
+          const x = physics.ball.punchEffectX;
+          const half = x < 216 ? 0 : 1;
+          if (Math.abs(x - this.markers[half]) < 26)
+            this.core.scores[1 - half]++;
+        }
+        return landed;
+      };
+    }
+  }
+
+  serve() {
+    this.chain = 0;
+    const physics = this.core.physics;
+    physics.ball.initializeForNewRound(false);
+    physics.ball.x = feeds[this.feed];
+    this.core.effects.length = 0;
+    this.core.emitPlayersAndBall();
+    this.render.applyEffects(this.core.finish().effects);
+  }
+
+  tick(first, second = idle) {
+    const core = this.core;
+    const { player1, ball } = core.physics;
+    const contact = player1.isCollisionWithBallHappened;
+    this.time++;
+    if (this.mode === 1) {
+      const offset = Math.round(62 * Math.sin(this.time * 0.045));
+      this.markers = [108 + offset, 324 + offset];
+    }
+    this.sources = [first, second];
+    const result = stepWithActionStates(
+      core,
+      core.gameEnded ? [idle, idle] : this.inputs
+    );
+    this.render.applyEffects(result.effects);
+    let cue = 0;
+    for (const [type, name] of result.effects) {
+      if (type !== 'audio.play' || name === 'bgm') continue;
+      cue = Math.max(
+        cue,
+        name === 'ballTouchesGround' ? 3 : name === 'powerHit' ? 2 : 1
+      );
+    }
+    if (this.mode === 2) {
+      if (!contact && player1.isCollisionWithBallHappened) {
+        this.returns++;
+        this.best = Math.max(this.best, ++this.chain);
+        if (ball.isPowerHit) this.powers++;
+      }
+      if (cue === 3) {
+        this.feed = (this.feed + 1) % feeds.length;
+        this.serve();
+      }
+    }
+    return cue;
+  }
+
+  view() {
+    const { player1: a, player2: b, ball } = this.core.physics;
+    const winner =
+      this.core.gameEnded && this.core.frameCounter >= 70
+        ? a.isWinner
+          ? 1
+          : 2
+        : 0;
+    return [
+      a.x,
+      a.y,
+      Number(a.state === 2),
+      b.x,
+      b.y,
+      Number(b.state === 2),
+      ball.x,
+      ball.y,
+      ...this.core.scores,
+      ...(this.mode === 2 ? [this.returns, this.powers] : this.markers),
+      0,
+      this.best,
+      winner,
+      this.chain,
+    ];
+  }
+
+  frame() {
+    const commands = this.render.getRenderFrame().commands;
+    const data = new Float32Array(commands.length * 10);
+    let i = 0;
+    for (const c of commands) {
+      data[i++] = c.sx;
+      data[i++] = c.sy;
+      data[i++] = c.sw;
+      data[i++] = c.sh;
+      data[i++] = c.x - c.anchorX * c.width;
+      data[i++] = c.y - c.anchorY * c.height;
+      data[i++] = c.width;
+      data[i++] = c.height;
+      data[i++] = c.alpha;
+      data[i++] = Number(c.flipX);
+    }
+    return data.buffer;
+  }
+}
+module.exports = { DesktopMatch };

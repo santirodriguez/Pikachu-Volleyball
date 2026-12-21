@@ -25,7 +25,7 @@ public final class ProbeActivity extends SDLActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (getPackageName().endsWith(".rally10") && mLayout != null) {
+        if (getPackageName().endsWith(".court11") && mLayout != null) {
             setVolumeControlStream(AudioManager.STREAM_MUSIC);
             panel = new RallyPanel(this);
             mLayout.addView(panel, new android.widget.RelativeLayout.LayoutParams(-1,-1));

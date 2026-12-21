@@ -86,6 +86,7 @@ final class RallyPanel extends FrameLayout {
 
     private final SharedPreferences prefs;
     private final ScrollView sheet;
+    private final LinearLayout shell, navigation, detail;
     private final Button[] rows = new Button[8];
     private final TextView title, hint;
     private final Button pause;
@@ -98,10 +99,10 @@ final class RallyPanel extends FrameLayout {
     private void paint(Button b, int fill, boolean selected) {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(fill);
-        bg.setCornerRadius(dp(10));
-        if (selected) bg.setStroke(dp(3), 0xffffbd56);
+        bg.setCornerRadius(0);
+        bg.setStroke(dp(2),selected?0xffbd4338:0xff73cceb);
         b.setBackground(bg);
-        b.setTextColor(0xff102239);
+        b.setTextColor(fill==0xff143b57?0xfffff8d7:0xff102331);
     }
 
     private TextView label(Context c, int size) {
@@ -122,13 +123,19 @@ final class RallyPanel extends FrameLayout {
         }
         setFitsSystemWindows(true);
         sheet = new ScrollView(c);
-        sheet.setBackgroundColor(0xf912223c);
-        LinearLayout content = new LinearLayout(c);
+        sheet.setBackgroundColor(0xff051723);
+        shell=new LinearLayout(c);
+        navigation=new LinearLayout(c);
+        detail=new LinearLayout(c);
+        detail.setOrientation(LinearLayout.VERTICAL);
+        detail.setBackgroundColor(0xff75c9ee);
+        detail.setGravity(Gravity.BOTTOM);
+        LinearLayout content=navigation;
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16),dp(6),dp(16),dp(6));
         title = label(c,20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(0xffffd184);
+        title.setTextColor(0xfff4d44d);
         title.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(title);
         for(int i=0;i<rows.length;i++) {
@@ -145,8 +152,21 @@ final class RallyPanel extends FrameLayout {
             content.addView(b,lp);
         }
         hint=label(c,14);
-        content.addView(hint);
-        sheet.addView(content);
+        hint.setTextColor(0xff102331);
+        hint.setGravity(Gravity.CENTER);
+        detail.addView(hint,new LinearLayout.LayoutParams(-1,-2,1));
+        int art=getResources().getIdentifier("court_sunset","drawable",c.getPackageName());
+        if (art!=0) {
+            android.widget.ImageView beach=new android.widget.ImageView(c);
+            beach.setImageResource(art);
+            beach.setAdjustViewBounds(true);
+            beach.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            beach.setScaleType(android.widget.ImageView.ScaleType.FIT_END);
+            detail.addView(beach,new LinearLayout.LayoutParams(-1,-2));
+        }
+        shell.addView(navigation);
+        shell.addView(detail);
+        sheet.addView(shell);
         addView(sheet,new LayoutParams(-1,-2,Gravity.CENTER));
         pause=new Button(c);
         pause.setText("Ⅱ");
@@ -171,7 +191,15 @@ final class RallyPanel extends FrameLayout {
     }
 
     @Override protected void onMeasure(int width,int height) {
-        sheet.getLayoutParams().width=Math.min(dp(370), MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight());
+        int available=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
+        boolean wide=available>=dp(600) && available>MeasureSpec.getSize(height);
+        int span=Math.min(dp(wide?820:370),available);
+        sheet.getLayoutParams().width=span;
+        shell.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        navigation.getLayoutParams().width=wide?Math.max(dp(246),span*2/5):-1;
+        navigation.getLayoutParams().height=-2;
+        detail.getLayoutParams().width=wide?span-navigation.getLayoutParams().width:-1;
+        detail.getLayoutParams().height=wide?-1:-2;
         super.onMeasure(width,height);
     }
 
@@ -198,7 +226,7 @@ final class RallyPanel extends FrameLayout {
         if (!paused) return;
         title.setTextLocale(locale);
         hint.setTextLocale(locale);
-        String header="Pulse Rally";
+        String header="Pikachu Volleyball";
         if(winner!=0) header=word(mode==3?(winner==1?Key.LEFT:Key.RIGHT):(winner==1?Key.WIN:Key.LOSS));
         else if(started) header=word(Key.PAUSED);
         title.setText(header+(started && mode!=2?"   "+score:""));
@@ -232,7 +260,7 @@ final class RallyPanel extends FrameLayout {
             b.setTextLocale(locale);
             b.setText(labels[i]);
             b.setSelected(i==selected);
-            paint(b,i==0?0xff65efd0:0xffa2c9f3,i==selected);
+            paint(b,i==selected?0xfff7dc52:0xff143b57,i==selected);
         }
         hint.setVisibility(settings?GONE:VISIBLE);
         String help=mode==2?drill[4]:word(mode==3?Key.LOCAL_HELP:Key.GUIDE);

@@ -1,13 +1,20 @@
 'use strict';
 const webpack = require('webpack');
 const path = require('node:path');
+const desktop = process.argv.includes('--desktop');
 webpack(
   {
     mode: 'production',
     target: 'web',
+    plugins: [
+      new webpack.DefinePlugin({ DESKTOP_ART: JSON.stringify(desktop) }),
+    ],
     entry: path.join(__dirname, 'entry.cjs'),
     output: {
-      path: path.resolve(__dirname, '../build/touchAssets'),
+      path: path.resolve(
+        __dirname,
+        desktop ? '../build/desktopAssets' : '../build/touchAssets'
+      ),
       filename: 'touch.js',
     },
   },

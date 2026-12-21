@@ -30,8 +30,11 @@ const second = {
     return state;
   },
 };
+const desktop = typeof DESKTOP_ART !== 'undefined' && DESKTOP_ART;
+const DesktopMatch = desktop ? require('./desktop.cjs').DesktopMatch : null;
 let mode = 0;
-let game = new Match();
+let game = desktop ? new DesktopMatch(0) : new Match();
+if (desktop) globalThis.frame = () => game.frame();
 let jumpPending = false;
 const combined = {
   createSnapshot(inRound) {
@@ -82,9 +85,10 @@ globalThis.dispatch = (op, id, zone, x, y) => {
     case 'repeat':
       if (mode !== 2) return 0;
       game.serve(false);
-      // Fall through to clear held inputs.
+    // Fall through to clear held inputs.
     case 'reset':
-      for (const p of (game.model || game).players) p.buffer = 0;
+      if (desktop) game.jump = [{}, {}];
+      else for (const p of (game.model || game).players) p.buffer = 0;
       other.reset();
       otherJump = false;
       padUsed = false;
@@ -103,7 +107,11 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       break;
     case 'restart':
       mode = zone || 0;
-      game = mode === 1 ? new Rally() : new Match(mode === 2, mode === 3);
+      game = desktop
+        ? new DesktopMatch(mode)
+        : mode === 1
+        ? new Rally()
+        : new Match(mode === 2, mode === 3);
       other.reset();
       otherJump = false;
       padUsed = false;
@@ -115,7 +123,7 @@ globalThis.dispatch = (op, id, zone, x, y) => {
     case 'direction':
       return direction;
     case 'step': {
-      if (mode !== 1)
+      if (desktop || mode !== 1)
         return game.tick(combined, mode === 3 ? second : undefined);
       const frame = createFrameInputFromActionSnapshot(
         combined.createSnapshot(true)

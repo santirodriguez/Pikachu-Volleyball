@@ -7,10 +7,10 @@
 
 typedef struct {
     JSContext *ctx;
-    JSValue dispatch, view;
+    JSValue dispatch, view, frame;
+    SDL_Texture *atlas;
     SDL_FRect pad, hit, jump;
     SDL_Gamepad *devices[2];
-    SDL_Texture *sky;
     int previousUI, source;
     int selected, mode, axis[2][2];
     Ownership ownership;
@@ -280,101 +280,7 @@ static void box(SDL_Renderer *r, float x, float y, float w, float h, Uint32 rgb)
     SDL_RenderFillRect(r,&b);
 }
 
-static void disc(SDL_Renderer *r, int x, int y, int radius, Uint32 rgb) {
-    for (int i=-radius; i<=radius; i++) {
-        int half=(int)SDL_sqrtf(radius*radius-i*i);
-        box(r,x-half,y+i,2*half+1,1,rgb);
-    }
-}
-
-static void drone(SDL_Renderer *r, int x, int y, int swing, Uint32 paint, int side) {
-    box(r,x-18,254,36,3,0x14203b);
-    box(r,x-10,y+11,20,4,0xf67e67);
-    box(r,x-6,y+15,12,3,0xffd575);
-    if (swing) disc(r,x,y,26+swing,0x534575);
-    disc(r,x,y,19,0x111833);
-    disc(r,x,y,16,paint);
-    box(r,x-18,y-5,36,13,paint);
-    box(r,x-12+side*4,y-6,24,12,0x151831);
-    for(int i=-1;i<=1;i+=2) box(r,x+side*4+i*6-1,y-3,3,5,0xf7f9ff);
-    box(r,x-7,y-13,11,2,0xffffff);
-}
-
-static void scenery(SDL_Renderer *r) {
-    box(r,0,0,432,304,0x262354);
-    for (int i=0;i<18;i++) box(r,0,31+10*i,432,10,0x382861+i*0x090301);
-    for(int i=0;i<24;i++) box(r,(i*191)%430,36+(i*17)%90,2,2,0xffd8ab);
-    disc(r,216,157,54,0xffbc72);
-    disc(r,216,157,46,0xffe6a3);
-    for (int i=0;i<5;i++) box(r,162,161+9*i,109,2+i,0xed8167);
-    for(int i=0;i<25;i++){
-        int h=(i*31)%51+10;
-        box(r,i*18,220-h,18,h,0x593b73);
-        box(r,i*18+4,224-h,4,3,0xffb77b);
-    }
-    box(r,0,208,432,48,0x344474);
-    for(int i=0;i<36;i++) box(r,(i*97)%415,209+(i*19)%45,14,2,0x536697);
-    box(r,0,256,432,48,0x172641);
-    box(r,0,256,432,3,0xede9dc);
-}
-
-// Build the static skyline once per renderer generation, with a direct fallback.
-static void prepare_sky(SDL_Renderer *r, Lab *l) {
-    SDL_DestroyTexture(l->sky);
-    l->sky=SDL_CreateTexture(r,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,432,304);
-    if (!l->sky) return;
-    if (!SDL_SetRenderTarget(r,l->sky)) {
-        SDL_DestroyTexture(l->sky);
-        l->sky=NULL;
-        return;
-    }
-    scenery(r);
-    SDL_SetRenderTarget(r,NULL);
-    SDL_SetTextureScaleMode(l->sky,SDL_SCALEMODE_NEAREST);
-}
-
-static void court(SDL_Renderer *r, Lab *l, SDL_Rect viewport) {
-    float scale=viewport.w/432.f;
-    SDL_SetRenderScale(r,scale,scale);
-    SDL_Rect logical={(int)(viewport.x/scale),(int)(viewport.y/scale),432,304};
-    SDL_SetRenderViewport(r,&logical);
-    const int32_t *v=l->v;
-    if (!l->sky || !SDL_RenderTexture(r,l->sky,NULL,NULL)) scenery(r);
-    for(int i=0;l->mode==1 && i<2;i++){
-        int x=v[MARK_L+i];
-        box(r,x-26,255,52,6,0xffc455);
-        box(r,x-20,261,40,2,0xfd785b);
-    }
-    for(int i=0;i<7;i++) box(r,215,174+i*12,3,7,0xffddb5);
-    drone(r,v[PX],v[PY],v[SWING],0x43ebd1,1);
-    drone(r,v[CX],v[CY],v[CPU_SWING],0xff886f,-1);
-    disc(r,v[BX],v[BY],11,0x432043);
-    disc(r,v[BX],v[BY],9,0xffbf39);
-    disc(r,v[BX]-3,v[BY]-3,4,0xfff9dd);
-    char score[64];
-    SDL_snprintf(score,sizeof(score),"%d    :    %d",v[LEFT],v[RIGHT]);
-    if(l->mode==2) {
-        SDL_snprintf(score,sizeof(score),"x %d   /   ^ %d",v[CHAIN],v[POINT]);
-        if(v[DELAY] && !l->paused) {
-            // Shrinking serve timer and a stationary marker for the opening drop.
-            box(r,v[BX]-24,256,48,4,0x183352);
-            box(r,v[BX]-v[DELAY],256,2*v[DELAY],4,0x65efd0);
-        }
-    }
-    color(r,0xffffff);
-    SDL_RenderDebugText(r,216-4*SDL_strlen(score),12,score);
-    color(r,0xffdc93);
-    const char *caption=l->mode==2?"~":l->mode==1?"5   /   x2":l->mode==3?"1P   /   2P":"1P   /   CPU";
-    SDL_RenderDebugText(r,216-4*SDL_strlen(caption),280,caption);
-    if(l->mode!=2 && v[DELAY] && !l->paused && v[POINT]) {
-        int x = v[POINT]>0?108:324;
-        box(r,x-20,55,40,23,0x151831);
-        color(r,0xffffff);
-        SDL_RenderDebugText(r,x-8,63,SDL_abs(v[POINT])==2?"+2":"+1");
-    }
-    SDL_SetRenderViewport(r,NULL);
-    SDL_SetRenderScale(r,1,1);
-}
+#include "atlas.h"
 
 static void draw(SDL_Renderer *r, Lab *l) {
     SDL_Rect a=l->safe;
@@ -393,7 +299,12 @@ static void draw(SDL_Renderer *r, Lab *l) {
     if (v.w < 1 || v.h < 1) return;
     color(r,0x0c172b);
     SDL_RenderClear(r);
-    court(r,l,v);
+    if (!render_atlas(r,l,v)) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"Atlas frame failed");
+        SDL_Event quit={.type=SDL_EVENT_QUIT};
+        SDL_PushEvent(&quit);
+        return;
+    }
     float k=size/3;
     l->pad=(SDL_FRect){px-size/2,cy-size/2,size,size};
     l->hit=(SDL_FRect){rx-size*.4f,cy-size*.36f,size*.8f,size*.72f};
@@ -466,7 +377,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
     l->dim=pref&64;
     if (send_input(l,l->split?"B":"A","",0,0,0)<0 ||
         send_input(l,"restart","",l->mode,0,0)<0 || !read_view(l)) return false;
-    prepare_sky(r,l);
+    if (!load_atlas(r,l)) return false;
     l->previousUI=-1;
     bool dirty = true;
     Uint64 next = 0;
@@ -552,7 +463,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
             break;
         case SDL_EVENT_RENDER_DEVICE_RESET:
         case SDL_EVENT_RENDER_TARGETS_RESET:
-            prepare_sky(r,l);
+            if (!load_atlas(r,l)) return false;
             dirty = true;
             break;
         case SDL_EVENT_KEY_DOWN:
@@ -618,7 +529,7 @@ int main(int argc, char **argv) {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) return 1;
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
-    Lab lab = { .dispatch = JS_UNDEFINED, .view = JS_UNDEFINED, .paused = true };
+    Lab lab = { .frame = JS_UNDEFINED, .dispatch = JS_UNDEFINED, .view = JS_UNDEFINED, .paused = true };
     JSRuntime *rt = JS_NewRuntime();
     bool ok = false;
     if (!rt) goto done;
@@ -634,22 +545,24 @@ int main(int argc, char **argv) {
     JS_FreeValue(lab.ctx, result);
     JSValue global = JS_GetGlobalObject(lab.ctx);
     lab.dispatch = JS_GetPropertyStr(lab.ctx, global, "dispatch");
+    lab.frame = JS_GetPropertyStr(lab.ctx, global, "frame");
     lab.view = JS_GetPropertyStr(lab.ctx, global, "view");
     JS_FreeValue(lab.ctx, global);
-    if (!JS_IsFunction(lab.ctx, lab.dispatch)) goto done;
-    if (!SDL_CreateWindowAndRenderer("Pulse Rally", 480, 800, SDL_WINDOW_RESIZABLE,
+    if (!JS_IsFunction(lab.ctx, lab.frame) || !JS_IsFunction(lab.ctx, lab.dispatch)) goto done;
+    if (!SDL_CreateWindowAndRenderer("Pikachu Volleyball", 480, 800, SDL_WINDOW_RESIZABLE,
                                      &window, &renderer)) goto done;
     ok = run(renderer, &lab);
 done:
     if (!ok) SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Touch lab failed: %s", SDL_GetError());
     if (lab.ctx) {
+        JS_FreeValue(lab.ctx, lab.frame);
         JS_FreeValue(lab.ctx, lab.view);
         JS_FreeValue(lab.ctx, lab.dispatch);
         JS_FreeContext(lab.ctx);
     }
     if (rt) JS_FreeRuntime(rt);
     for (int i=0;i<2;i++) if (lab.devices[i]) SDL_CloseGamepad(lab.devices[i]);
-    SDL_DestroyTexture(lab.sky);
+    SDL_DestroyTexture(lab.atlas);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

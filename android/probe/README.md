@@ -52,7 +52,7 @@ This is an event-driven surface. The count is kept only in memory. It
 does not benchmark continuous rendering, music streaming or gameplay
 latency. Debug logs contain the count, input mask and pause state.
 
-## Pulse Rally (optional touch practice)
+## Pikachu Volleyball Android preview
 
 Use the same toolchain and prepared dependencies, plus the locked Node
 dependencies at the repository root. From android/probe, rebuild the JS
@@ -65,23 +65,25 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .rally10 suffix keeps previous
+the same touch argument and apksigner. The .court11 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
 
-Pulse Rally uses two original robots and a separate movement model.
-The Match, Two players and Practice modes adapt this model to the shared GameCore and
-stepWithActionStates. Match uses the common scorekeeper, round transitions
-and slow motion with a five-point limit. The host draws only the compact
-robot view. It does not ship the product physics, graphics, voices or
-music. Do not use this exercise to certify product physics or latency.
+Gradle bundles the shared physics, GameCore and NativeRenderState for
+the touch APK. The renderer uses the same atlas, anchors, sprite flips,
+animation frames, score digits and fade commands as the native desktop
+build. The Android menu retains native controls, the desktop sunset and
+the dark palette with a two-column layout on wide screens. It skips the
+desktop opening sequence and uses Android tones. Desktop music, voices
+and full menu parity are pending. The older robot model remains a host
+regression fixture.
 
 ## Play and settings
 
-- Match starts with the turquoise robot. Move under the descending ball.
-  Hit temporarily extends reach and speeds up the return. First to five wins.
-- Gold retains the independent drill. A landing on the moving gold strip
+- Match starts on the left. Jump and hit in the air for a power shot.
+  First to five wins. The end animation runs before the rematch panel.
+- Gold uses the shared court. A landing on the moving gold strip
   earns two points. Practice resets after a landing without scoring.
 - Tap the mode row before starting. During a match this row ends the
   match and returns to the mode selector. Rematch resets the scores.
@@ -119,10 +121,9 @@ match paused and never changes the system volume.
 
 ## Practice
 
-Five opening drops cycle from the center to alternating sides. Watch the
-turquoise timer below the drop. The top line shows the current chain of
-human returns (x) and session best (^). CPU contacts never increase
-either count. A power hit counts as one return and one power hit.
+Five opening drops cycle across the left half. The turquoise marker
+tracks the ball near the top of the court. Only human contacts count
+toward the best streak. A power hit counts as one return and one power hit.
 Pause for totals or select Repeat serve to reset the current drop and
 clear movement without losing the session best or totals. Ending practice
 and starting a new session clears the statistics. Nothing is uploaded.
@@ -168,8 +169,9 @@ Z or Enter to hit, and P to pause or resume.
 
 ## Rendering and checks
 
-The skyline uses a 432 by 304 target texture rebuilt on renderer resets.
-Direct drawing remains available when a target cannot be used. Only
+SDL loads the PNG atlas and recreates it after renderer resets. Each
+command uses ten floats for source and destination rectangles, opacity
+and horizontal flip. The logical court is 432 by 304. Only
 changed menu, score and preference state is sent to the Android panel.
 No simulation ticks are scheduled while paused.
 
@@ -185,7 +187,7 @@ After running the touch checks, append the benchmark to the same bundle
 used by the APK. Run with the same QuickJS build on both revisions.
 
 ```sh
-cat build/touchAssets/touch.js touch/benchmark.js > build/benchmark.js
+cat build/desktopAssets/touch.js touch/benchmark.js > build/benchmark.js
 qjs build/benchmark.js
 ```
 
@@ -199,4 +201,4 @@ checksums agree. This excludes SDL, rendering, Android and physical input.
 The touch debug build stages the same 192 px PNG as the native AppImage.
 Android applies its launcher mask to an inset foreground over matching
 green. The plain runtime probe keeps its default icon. This change covers
-the launcher only. The two-robot exercise remains a separate test scene.
+the launcher only.

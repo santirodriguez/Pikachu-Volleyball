@@ -17,10 +17,10 @@ android {
         versionCode 1
         versionName '0.1-probe'
         if (touchLab) {
-            applicationIdSuffix '.rally10'
-            versionName '0.10-rally'
+            applicationIdSuffix '.court11'
+            versionName '3.1.0-preview1'
         }
-        manifestPlaceholders = [labLabel: touchLab ? 'Pulse Rally' : 'Pulse Lab']
+        manifestPlaceholders = [labLabel: touchLab ? 'Pikachu Volleyball' : 'Pulse Lab']
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
         externalNativeBuild {
             cmake {
@@ -30,7 +30,7 @@ android {
         }
     }
     sourceSets.main.java.srcDir '.deps/sdl/android-project/app/src/main/java'
-    if (touchLab) sourceSets.main.assets.srcDir 'build/touchAssets'
+    if (touchLab) sourceSets.main.assets.srcDirs += ['build/desktopAssets','build/generated/courtAssets']
     sourceSets.main.assets.srcDir '.deps/licenses'
     externalNativeBuild {
         cmake {
@@ -47,6 +47,10 @@ android {
 if (touchLab) {
     def launcher = tasks.register('stageRallyIcon', Sync) {
         into layout.buildDirectory.dir('generated/rallyRes')
+        from('../../src/resources/assets/images/menu-sunset.png') {
+            into 'drawable-nodpi'
+            rename { 'court_sunset.png' }
+        }
         from('../../src/resources/assets/images/IDI_PIKAICON-1_gap_filled_192.png') {
             into 'drawable-nodpi'
             rename { 'rally_art.png' }
@@ -56,4 +60,15 @@ if (touchLab) {
     android.sourceSets.main.res.srcDir "build/generated/rallyRes"
     android.sourceSets.debug.manifest.srcFile "touch/AndroidManifest.xml"
     tasks.named('preBuild').configure { dependsOn launcher }
+}
+
+if (touchLab) {
+    def court = tasks.register('stageCourt', Sync) {
+        into layout.buildDirectory.dir('generated/courtAssets')
+        from('../../src/resources/assets/images/sprite_sheet.png')
+    }
+    def bundle = tasks.register('bundleCourt', Exec) {
+        commandLine 'node', 'touch/bundle.cjs', '--desktop'
+    }
+    tasks.named('preBuild').configure { dependsOn court, bundle }
 }
