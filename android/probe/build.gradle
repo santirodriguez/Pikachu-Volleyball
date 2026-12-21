@@ -17,8 +17,8 @@ android {
         versionCode 1
         versionName '0.1-probe'
         if (touchLab) {
-            applicationIdSuffix '.rally9'
-            versionName '0.9-rally'
+            applicationIdSuffix '.rally10'
+            versionName '0.10-rally'
         }
         manifestPlaceholders = [labLabel: touchLab ? 'Pulse Rally' : 'Pulse Lab']
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
@@ -41,4 +41,19 @@ android {
     buildTypes {
         debug { signingConfig = null }
     }
+}
+
+// Keep the Android launcher and desktop package on the same pixel artwork.
+if (touchLab) {
+    def launcher = tasks.register('stageRallyIcon', Sync) {
+        into layout.buildDirectory.dir('generated/rallyRes')
+        from('../../src/resources/assets/images/IDI_PIKAICON-1_gap_filled_192.png') {
+            into 'drawable-nodpi'
+            rename { 'rally_art.png' }
+        }
+    }
+    android.sourceSets.main.res.srcDir "touch/res"
+    android.sourceSets.main.res.srcDir "build/generated/rallyRes"
+    android.sourceSets.debug.manifest.srcFile "touch/AndroidManifest.xml"
+    tasks.named('preBuild').configure { dependsOn launcher }
 }

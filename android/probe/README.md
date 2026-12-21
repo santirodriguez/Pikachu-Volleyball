@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .rally9 suffix keeps previous
+the same touch argument and apksigner. The .rally10 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -193,3 +193,10 @@ The first number is a checksum of selected match state and effects.
 The second is elapsed milliseconds for 25,000 touch-only steps after
 3,000 warmup steps. Alternate run order and compare medians only when
 checksums agree. This excludes SDL, rendering, Android and physical input.
+
+## Launcher artwork
+
+The touch debug build stages the same 192 px PNG as the native AppImage.
+Android applies its launcher mask to an inset foreground over matching
+green. The plain runtime probe keeps its default icon. This change covers
+the launcher only. The two-robot exercise remains a separate test scene.
