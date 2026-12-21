@@ -97,6 +97,11 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       direction = 4;
       touch.reset();
       break;
+    case 'cancelTouch':
+      touch.reset();
+      if (desktop) game.jump[0] = {};
+      direction = 4;
+      break;
     case 'start':
       return Number(touch.start(id, zones[zone], x, y));
     case 'move':
@@ -121,7 +126,7 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       touch.reset();
       break;
     case 'direction':
-      return direction;
+      return direction | (desktop && touch.state.isActionDown('powerHit') ? 16 : 0);
     case 'step': {
       if (desktop || mode !== 1)
         return game.tick(combined, mode === 3 ? second : undefined);

@@ -24,22 +24,22 @@ final class RallyPanel extends FrameLayout {
     private static final String[][] COPY = {
         {"Play", "Resume", "Rematch", "End match", "Match · First to 5", "Gold · Double points", "Free practice", "Two players",
          "A · Jump with ↑", "B · Jump button", "Sound on", "Sound off", "Paused", "You win", "CPU wins", "Player 1 wins", "Player 2 wins",
-         "Pause", "Language", "Move under the ball. Use ★ for a power hit.", "Left: touch or second gamepad. Right: first gamepad or keyboard.", "Score"},
+         "Pause", "Language", "Move under the ball. Use ⚡ for a power hit.", "Left: touch or second gamepad. Right: first gamepad or keyboard.", "Score"},
         {"Jugar", "Continuar", "Revancha", "Terminar partida", "Partido · A 5 puntos", "Oro · Puntos dobles", "Práctica libre", "Dos jugadores",
          "A · Saltá con ↑", "B · Botón de salto", "Sonido activado", "Sonido desactivado", "En pausa", "Ganaste", "Ganó la máquina", "Ganó el jugador 1", "Ganó el jugador 2",
-         "Pausar", "Idioma", "Ponete debajo de la pelota. Usá ★ para rematar.", "Izquierda: pantalla o segundo mando. Derecha: primer mando o teclado.", "Marcador"},
+         "Pausar", "Idioma", "Ponete debajo de la pelota. Usá ⚡ para rematar.", "Izquierda: pantalla o segundo mando. Derecha: primer mando o teclado.", "Marcador"},
         {"Juga", "Continua", "Revenja", "Acaba la partida", "Partit · A 5 punts", "Or · Punts dobles", "Pràctica lliure", "Dos jugadors",
          "A · Salta amb ↑", "B · Botó de salt", "So activat", "So desactivat", "En pausa", "Has guanyat", "Ha guanyat la màquina", "Ha guanyat el jugador 1", "Ha guanyat el jugador 2",
-         "Pausa", "Idioma", "Posa’t sota la pilota. Fes servir ★ per rematar.", "Esquerra: pantalla o segon comandament. Dreta: primer comandament o teclat.", "Marcador"},
+         "Pausa", "Idioma", "Posa’t sota la pilota. Fes servir ⚡ per rematar.", "Esquerra: pantalla o segon comandament. Dreta: primer comandament o teclat.", "Marcador"},
         {"시작", "계속하기", "다시 하기", "경기 종료", "경기 · 5점 선취", "골드 · 점수 2배", "자유 연습", "2인 대전",
          "A · ↑로 점프", "B · 점프 버튼", "소리 켜짐", "소리 꺼짐", "일시 정지", "승리!", "컴퓨터 승리", "플레이어 1 승리", "플레이어 2 승리",
-         "일시 정지", "언어", "공 아래로 이동하세요. ★로 강타하세요.", "왼쪽: 터치 또는 두 번째 패드. 오른쪽: 첫 번째 패드 또는 키보드.", "점수"},
+         "일시 정지", "언어", "공 아래로 이동하세요. ⚡로 강타하세요.", "왼쪽: 터치 또는 두 번째 패드. 오른쪽: 첫 번째 패드 또는 키보드.", "점수"},
         {"プレイ", "再開", "再戦", "試合終了", "試合・5点先取", "ゴールド・得点2倍", "自由練習", "2人対戦",
          "A・↑でジャンプ", "B・ジャンプボタン", "サウンドオン", "サウンドオフ", "一時停止", "あなたの勝ち", "CPUの勝ち", "プレイヤー1の勝ち", "プレイヤー2の勝ち",
-         "一時停止", "言語", "ボールの下に移動し、★で強打します。", "左はタッチか2台目のパッド、右は1台目のパッドかキーボードを使います。", "スコア"},
+         "一時停止", "言語", "ボールの下に移動し、⚡で強打します。", "左はタッチか2台目のパッド、右は1台目のパッドかキーボードを使います。", "スコア"},
         {"开始", "继续", "再来一局", "结束比赛", "比赛 · 先得5分", "黄金模式 · 双倍得分", "自由练习", "双人对战",
          "A · 按↑跳跃", "B · 跳跃按钮", "声音已开启", "声音已关闭", "已暂停", "你赢了", "电脑获胜", "玩家1获胜", "玩家2获胜",
-         "暂停", "语言", "移动到球下方，按★扣球。", "左侧使用触屏或第二个手柄，右侧使用第一个手柄或键盘。", "比分"}
+         "暂停", "语言", "移动到球下方，按⚡扣球。", "左侧使用触屏或第二个手柄，右侧使用第一个手柄或键盘。", "比分"}
     };
 
     // Heading, pad side, scale, opacity, reset and return.
@@ -64,8 +64,8 @@ final class RallyPanel extends FrameLayout {
     void setPracticeStat(int index, int value) { stats[index]=value; }
 
     private static final String[][] CHECK = {
-        {"Test sound & performance","Play test tone","Media volume","Gamepads","Steps over 60 ms","Media muted","Tone requested","Audio unavailable"},
-        {"Probar sonido y rendimiento","Reproducir tono","Volumen multimedia","Mandos","Intervalos de más de 60 ms","Multimedia en silencio","Tono solicitado","Audio no disponible"},
+        {"Test sound & performance","Play power hit","Media volume","Gamepads","Steps over 60 ms","Media muted","Playback requested","Audio unavailable"},
+        {"Probar sonido y rendimiento","Probar remate","Volumen multimedia","Mandos","Intervalos de más de 60 ms","Multimedia en silencio","Reproducción solicitada","Audio no disponible"},
         {"Prova de so i rendiment","Reprodueix el to","Volum multimèdia","Comandaments","Intervals de més de 60 ms","Multimèdia en silenci","To sol·licitat","Àudio no disponible"},
         {"소리 및 성능 확인","테스트음 재생","미디어 음량","게임패드","60ms 초과 간격","미디어 음소거","재생 요청됨","오디오 사용 불가"},
         {"音と動作の確認","テスト音を鳴らす","メディア音量","ゲームパッド","60msを超えた間隔","メディア消音中","再生をリクエストしました","音声を利用できません"},
@@ -190,6 +190,25 @@ final class RallyPanel extends FrameLayout {
         if (state>=0) update(state);
     }
 
+    @Override protected void onLayout(boolean changed,int l,int t,int r,int b) {
+        super.onLayout(changed,l,t,r,b);
+        if (changed) updateGestureEdges();
+    }
+
+    private void updateGestureEdges() {
+        if (android.os.Build.VERSION.SDK_INT<29) return;
+        if ((state&16)!=0 || getWidth()==0) {
+            setSystemGestureExclusionRects(java.util.Collections.emptyList());
+            return;
+        }
+        int bottom=getHeight()-getPaddingBottom();
+        int top=Math.max(0,bottom-dp(200));
+        int edge=dp(36);
+        setSystemGestureExclusionRects(java.util.Arrays.asList(
+            new android.graphics.Rect(0,top,edge,bottom),
+            new android.graphics.Rect(getWidth()-edge,top,getWidth(),bottom)));
+    }
+
     @Override protected void onMeasure(int width,int height) {
         int available=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
         boolean wide=available>=dp(600) && available>MeasureSpec.getSize(height);
@@ -213,7 +232,9 @@ final class RallyPanel extends FrameLayout {
         boolean settings=(flags&(1<<20))!=0;
         boolean checking=(flags&(1<<24))!=0;
         boolean entering = (state & 16)==0 || state<0 || ((flags^state)&((1<<20)|(1<<24)))!=0;
+        boolean visibilityChanged=((state^flags)&16)!=0;
         state=flags;
+        if (visibilityChanged) updateGestureEdges();
         boolean paused=(flags&16)!=0, started=(flags&32)!=0;
         int mode=(flags>>2)&3, winner=(flags>>6)&3, selected=(flags>>8)&7;
         int left=(flags>>12)&15, right=(flags>>16)&15;

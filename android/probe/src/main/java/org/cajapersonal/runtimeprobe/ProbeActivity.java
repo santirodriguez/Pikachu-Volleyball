@@ -15,6 +15,7 @@ import org.libsdl.app.SDLActivity;
 public final class ProbeActivity extends SDLActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private RallyPanel panel;
+    private CourtAudio court;
     private AudioManager audio;
     private AudioFocusRequest focus;
     private ToneGenerator tone;
@@ -25,8 +26,9 @@ public final class ProbeActivity extends SDLActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (getPackageName().endsWith(".court11") && mLayout != null) {
+        if (getPackageName().endsWith(".court12") && mLayout != null) {
             setVolumeControlStream(AudioManager.STREAM_MUSIC);
+            court = new CourtAudio(this);
             panel = new RallyPanel(this);
             mLayout.addView(panel, new android.widget.RelativeLayout.LayoutParams(-1,-1));
         }
@@ -71,7 +73,15 @@ public final class ProbeActivity extends SDLActivity {
                 return 0;
             }
         }
-        if (op >= 3 && op <= 12) {
+        if (op==13 || op==14) {
+            ui.post(() -> {
+                if (court==null || isDestroyed()) return;
+                if (op==13) {
+                    if (value==0) court.pause();
+                    else court.resume();
+                } else court.play(value,false);
+            });
+        } else if (op >= 3 && op <= 12) {
             ui.post(() -> {
                 if (panel == null || isDestroyed()) return;
                 if (op == 3) panel.update(value);
@@ -84,8 +94,9 @@ public final class ProbeActivity extends SDLActivity {
             getPreferences(MODE_PRIVATE).edit().putInt("controls_v1", value).apply();
         } else if (op == 2) {
             ui.post(() -> {
-                if (value == 0) releaseAudio();
-                else playCue(value);
+                if (court==null) return;
+                if (value == 0) court.pause();
+                else court.play(1<<3,true);
             });
         }
         return 0;
@@ -101,7 +112,7 @@ public final class ProbeActivity extends SDLActivity {
         } catch (RuntimeException unavailable) {
             volume=-1;
         }
-        int status=muted?0:volume==0?1:playCue(2)?2:3;
+        int status=muted?0:volume==0?1:court.play(1<<5,true)?2:3;
         panel.setSoundResult(status,volume,maximum);
     }
 
@@ -141,7 +152,13 @@ public final class ProbeActivity extends SDLActivity {
         }
     }
 
+    @Override protected void onDestroy() {
+        if (court!=null) { court.close(); court=null; }
+        super.onDestroy();
+    }
+
     @Override protected void onPause() {
+        if (court!=null) court.pause();
         releaseAudio();
         super.onPause();
     }

@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .court11 suffix keeps previous
+the same touch argument and apksigner. The .court12 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -75,8 +75,8 @@ the touch APK. The renderer uses the same atlas, anchors, sprite flips,
 animation frames, score digits and fade commands as the native desktop
 build. The Android menu retains native controls, the desktop sunset and
 the dark palette with a two-column layout on wide screens. It skips the
-desktop opening sequence and uses Android tones. Desktop music, voices
-and full menu parity are pending. The older robot model remains a host
+desktop opening sequence. Full desktop menu parity is still pending.
+Music and sound effects come from the same eight audio files as Linux. The older robot model remains a host
 regression fixture.
 
 ## Play and settings
@@ -88,14 +88,20 @@ regression fixture.
 - Tap the mode row before starting. During a match this row ends the
   match and returns to the mode selector. Rematch resets the scores.
 - Layout A jumps with the top of the directional pad. Layout B adds a
-  separate Jump button with slide transfer to Hit. The audio row toggles
-  short Android tones on returns, power hits and points. The activity
-  requests temporary audio focus and releases it after playback or pause.
+  separate Jump button with slide transfer to Hit. The circular pad
+  highlights the active direction. The lightning button triggers Hit.
+  The speaker setting toggles all game audio. Music loops during play
+  at 20% gain. Stereo samples play at 35% gain with directional balance.
+  Pause suspends playback and abandons focus. Resume continues the track.
+  The diagnostic panel previews the actual power hit sample.
 - Mode, layout, touch settings, mute and language are stored in private preferences.
   Process recreation opens the menu. Live scores are intentionally transient.
 - Pause via the upper right control or Back. Back closes touch settings first, then exits from the pause menu.
-  Focus loss, rotation, controller removal and touch cancellation pause
-  play and clear input. Resume explicitly.
+  Focus loss, rotation and controller removal pause play and clear input.
+  A cancelled touch clears the touch pad, action and queued jump without
+  opening the menu or clearing the other player. During play, Android
+  10+ receives gesture exclusion requests for the lower side edges.
+  The OS can still reserve mandatory navigation gestures.
 
 ## One device check
 
@@ -104,8 +110,8 @@ row to B and play for another 30 seconds. Pause and select Test sound &
 performance. The check is also available before starting. It leaves the
 match paused and never changes the system volume.
 
-- Opening the panel requests the same double tone used by a power hit
-  unless sound is disabled or media volume is zero. Use Play test tone
+- Opening the panel requests the power hit effect
+  unless sound is disabled or media volume is zero. Use Play power hit
   to repeat and refresh the media level. A successful request means
   Android accepted playback. Only the listener can confirm audibility.
 - Gamepads counts the SDL slots in use (zero to two). Check a controller

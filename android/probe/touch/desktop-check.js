@@ -5,6 +5,24 @@
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const send = globalThis.dispatch;
   const viewState = globalThis.view;
+  send('restart', '', 3);
+  for (let n=0; n<72; n++) send('step');
+  send('start', 'move', 1, 1, -1);
+  send('start', 'swing', 2);
+  send('press2', 'L');
+  send('cancelTouch');
+  send('step');
+  const cleared=viewState();
+  if (cleared[0]!==36 || cleared[1]!==244 || cleared[2] || cleared[3]>=396)
+    throw Error('Touch cancellation leaked a press or interrupted player two');
+  send('release2','L');
+  send('start','fresh',1,1,0);
+  send('step');
+  if (viewState()[0]<=36) throw Error('Cannot recapture pad after cancellation');
+  send('press2','J');
+  const jump=send('step');
+  if (!(jump & (1 << 16))) throw Error('Missing right-channel jump sample');
+  let ground=false;
   for (let mode = 0; mode < 4; mode++) {
     send('restart', '', mode);
     let frames = 0;
@@ -14,7 +32,8 @@
         send('press2', 'J');
         send('release2', 'J');
       }
-      send('step');
+      const sound=send('step');
+      if (sound & ((1<<6)|(1<<13)|(1<<20))) ground=true;
       const v = viewState();
       if (mode === 3 && i === 74) {
         if (v[0] <= 36 || v[4] >= 244) throw Error('Local actions missing');
@@ -46,4 +65,5 @@
     if (!frames || (mode === 2 ? end[8] || end[9] || !end[10] : !end[14]))
       throw Error('Unexpected result for mode ' + mode);
   }
+  if (!ground) throw Error('Missing landing audio');
 }

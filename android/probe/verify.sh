@@ -6,7 +6,7 @@ tools="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
 package=org.cajapersonal.runtimeprobe
-if [[ ${2:-} == touch ]]; then package+=.court11; fi
+if [[ ${2:-} == touch ]]; then package+=.court12; fi
 grep -Fq "package: name='$package'" <<< "$badging"
 grep -Fxq "sdkVersion:'26'" <<< "$badging"
 grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
@@ -25,9 +25,18 @@ with zipfile.ZipFile(sys.argv[1]) as package:
     libraries = {f'lib/{abi}/lib{name}.so': machine
                  for abi, machine in machines.items() for name in ('main', 'SDL3')}
     assets = {'assets/pulse.js', 'assets/QuickJS.txt', 'assets/SDL.txt'}
-    if sys.argv[2].endswith('.court11'):
+    if sys.argv[2].endswith('.court12'):
         assets.add('assets/touch.js')
         assets.add('assets/sprite_sheet.png')
+        assets.add('assets/bgm.mp3')
+        assets.update(f'assets/WAVE{n}_1.wav' for n in range(140,147))
+        for path in assets:
+            if path.endswith(('.wav', '.mp3')):
+                if package.getinfo(path).compress_type != zipfile.ZIP_STORED:
+                    sys.exit(f'Audio must support openFd: {path}')
+                with open('../../src/resources/assets/sounds/' + path.split('/')[-1], 'rb') as source:
+                    if source.read() != package.read(path):
+                        sys.exit(f'Audio mismatch: {path}')
     if set(f for f in files if f.startswith(('lib/', 'assets/'))) != libraries.keys() | assets:
         sys.exit('Unexpected library or asset inventory')
     for path, machine in libraries.items():

@@ -56,7 +56,7 @@ static int send_input(Lab *lab, const char *op, const char *id, int zone, float 
 static int bridge(int op, int value);
 
 static bool reset(Lab *l) {
-    if (l->paused) bridge(2,0);
+    bridge(13,!l->paused && !l->muted);
     l->selected=0;
     l->cadence.valid=false;
     SDL_zeroa(l->axis);
@@ -68,22 +68,6 @@ static bool reset(Lab *l) {
 
 static void color(SDL_Renderer *r, Uint32 rgb) {
     SDL_SetRenderDrawColor(r, rgb >> 16, rgb >> 8, rgb, 255);
-}
-
-static void text(SDL_Renderer *r, float x, float y, float scale, const char *s) {
-    SDL_SetRenderScale(r, scale, scale);
-    SDL_RenderDebugText(r, x / scale - SDL_strlen(s) * 4.f, y / scale - 4, s);
-    SDL_SetRenderScale(r, 1, 1);
-}
-
-static void button(SDL_Renderer *r, bool dim, SDL_FRect b, Uint32 rgb, float scale, const char *s) {
-    SDL_SetRenderDrawColor(r,rgb>>16,rgb>>8,rgb,dim?180:255);
-    SDL_RenderFillRect(r, &b);
-    color(r, 0x102239);
-    if (!*s) return;
-    scale = SDL_min(scale, b.h * .52f / 8.f);
-    scale = SDL_min(scale, b.w * .78f / (8.f * SDL_strlen(s)));
-    text(r, b.x + b.w/2, b.y + b.h/2, scale, s);
 }
 
 enum { PX, PY, SWING, CX, CY, CPU_SWING, BX, BY, LEFT, RIGHT, MARK_L, MARK_R,
@@ -281,6 +265,7 @@ static void box(SDL_Renderer *r, float x, float y, float w, float h, Uint32 rgb)
 }
 
 #include "atlas.h"
+#include "controls.h"
 
 static void draw(SDL_Renderer *r, Lab *l) {
     SDL_Rect a=l->safe;
@@ -305,7 +290,7 @@ static void draw(SDL_Renderer *r, Lab *l) {
         SDL_PushEvent(&quit);
         return;
     }
-    float k=size/3;
+
     l->pad=(SDL_FRect){px-size/2,cy-size/2,size,size};
     l->hit=(SDL_FRect){rx-size*.4f,cy-size*.36f,size*.8f,size*.72f};
     l->jump=(SDL_FRect){rx-size*.48f,cy-size*.94f,size*.76f,size*.51f};
@@ -332,15 +317,7 @@ static void draw(SDL_Renderer *r, Lab *l) {
     }
     if(!l->paused){
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
-        const char *names[]={"\\","^","/","<","+",">","/","v","\\"};
-        for(int i=0;i<9;i++){
-            SDL_FRect key={l->pad.x+(i%3)*k,l->pad.y+(i/3)*k,k*.95f,k*.95f};
-            bool off=l->split && i<3;
-            button(r,l->dim,key,off?0x182d48:l->direction==i?0x65efd0:0x76a7bc,
-                k*.052f,off?"":names[i]);
-        }
-        button(r,l->dim,l->hit,l->v[SWING]?0xffeeaf:0xffc85e,k*.12f,"*");
-        if(l->split) button(r,l->dim,l->jump,0x65efd0,k*.095f,"^");
+        draw_controls(r,l);
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_NONE);
     }
     SDL_RenderPresent(r);
@@ -392,7 +369,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
                 l->paused=true;
                 if (!reset(l)) return false;
             }
-            if (effect && !l->muted) bridge(2,effect);
+            if (effect && !l->muted && !l->paused) bridge(14,effect);
             next = now + 40;
             dirty = true;
         }
@@ -429,12 +406,16 @@ static bool run(SDL_Renderer *r, Lab *l) {
             if (!reset(l)) return false;
             dirty = true;
             break;
+        case SDL_EVENT_FINGER_CANCELED:
+            // Losing touch capture is not a request to open the pause menu.
+            if (send_input(l,"cancelTouch","",0,0,0)<0) return false;
+            l->direction=4;
+            break;
         case SDL_EVENT_WILL_ENTER_BACKGROUND:
         case SDL_EVENT_DID_ENTER_BACKGROUND:
             l->background=true;
             /* fall through */
         case SDL_EVENT_WINDOW_FOCUS_LOST:
-        case SDL_EVENT_FINGER_CANCELED:
             l->paused = true;
             if (!reset(l)) return false;
             dirty = true;

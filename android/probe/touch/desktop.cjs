@@ -10,6 +10,7 @@ const {
   stepWithActionStates,
 } = require('../../../src/resources/js/input_frame.cjs');
 
+const sounds = ['pipikachu','pika','chu','pi','pikachu','powerHit','ballTouchesGround'];
 const idle = { createSnapshot: () => ({ down: {}, pressed: {} }) };
 const feeds = [56, 108, 164, 84, 140];
 
@@ -98,12 +99,14 @@ class DesktopMatch {
     );
     this.render.applyEffects(result.effects);
     let cue = 0;
-    for (const [type, name] of result.effects) {
-      if (type !== 'audio.play' || name === 'bgm') continue;
-      cue = Math.max(
-        cue,
-        name === 'ballTouchesGround' ? 3 : name === 'powerHit' ? 2 : 1
-      );
+    let landed = false;
+    for (const [type, name, side] of result.effects) {
+      if (type !== 'audio.play') continue;
+      const index = sounds.indexOf(name);
+      if (index < 0) continue;
+      const bank = side === -1 ? 1 : side === 1 ? 2 : 0;
+      cue |= 1 << (7 * bank + index);
+      if (name === 'ballTouchesGround') landed = true;
     }
     if (this.mode === 2) {
       if (!contact && player1.isCollisionWithBallHappened) {
@@ -111,7 +114,7 @@ class DesktopMatch {
         this.best = Math.max(this.best, ++this.chain);
         if (ball.isPowerHit) this.powers++;
       }
-      if (cue === 3) {
+      if (landed) {
         this.feed = (this.feed + 1) % feeds.length;
         this.serve();
       }
