@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .court12 suffix keeps previous
+the same touch argument and apksigner. The .court13 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -81,10 +81,10 @@ regression fixture.
 
 ## Play and settings
 
-- Match starts on the left. Jump and hit in the air for a power shot.
-  First to five wins. The end animation runs before the rematch panel.
+- In solo modes you control the right player. The CPU serves first in Match and Gold. Jump and hit in the air for a power shot.
+  First to 15 wins. The end animation runs before the rematch panel.
 - Gold uses the shared court. A landing on the moving gold strip
-  earns two points. Practice resets after a landing without scoring.
+  earns two points, capped at 15. Practice resets after a landing without scoring.
 - Tap the mode row before starting. During a match this row ends the
   match and returns to the mode selector. Rematch resets the scores.
 - Layout A jumps with the top of the directional pad. Layout B adds a
@@ -159,7 +159,7 @@ A TalkBack user session is needed before claiming full accessibility.
 
 ## Local controls
 
-Select Two players for local play to five. Left uses touch or the second
+Select Two players for local play to 15. Left uses touch or the second
 connected SDL gamepad. Right uses the first gamepad or keyboard. Connect
 a controller or keyboard before starting. There is no CPU fallback in
 this mode. Removal pauses play and clears both players. Reconnection

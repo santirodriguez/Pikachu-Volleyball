@@ -99,7 +99,7 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       break;
     case 'cancelTouch':
       touch.reset();
-      if (desktop) game.jump[0] = {};
+      if (desktop) game.jump[game.primary] = {};
       direction = 4;
       break;
     case 'start':

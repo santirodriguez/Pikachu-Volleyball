@@ -22,11 +22,28 @@
   send('press2','J');
   const jump=send('step');
   if (!(jump & (1 << 16))) throw Error('Missing right-channel jump sample');
+  for (const mode of [0, 1, 2]) {
+    send('restart', '', mode);
+    send('step');
+    if (viewState()[6] !== (mode === 2 ? 376 : 56))
+      throw Error('Wrong initial serve');
+    for (let n = 1; n < 72; n++) send('step');
+    send('start', 'cancelled', 1, -1, -1);
+    send('cancelTouch');
+    send('step');
+    if (viewState()[3] !== 396 || viewState()[4] !== 244)
+      throw Error('Cancelled input reached the right player');
+    send('start', 'solo', 1, -1, -1);
+    const cue = send('step');
+    if (viewState()[3] >= 396 || viewState()[4] >= 244 || !(cue & (1 << 16)))
+      throw Error('Solo controls must move and jump on the right');
+    send('reset');
+  }
   let ground=false;
   for (let mode = 0; mode < 4; mode++) {
     send('restart', '', mode);
     let frames = 0;
-    for (let i = 0; i < 2500; i++) {
+    for (let i = 0; i < 5000; i++) {
       if (mode === 3 && i === 74) {
         send('start', 'left', 1, 1, 0);
         send('press2', 'J');
@@ -62,6 +79,13 @@
       if (v[14]) break;
     }
     const end = viewState();
+    if (mode !== 2 && (end[7 + end[14]] !== 15 || Math.min(end[8], end[9]) >= 15))
+      throw Error('Incorrect winning score or winner');
+    send('restart', '', mode);
+    send('step');
+    const fresh = viewState();
+    if (fresh[8] || fresh[9] || fresh[14] || fresh[3] !== 396)
+      throw Error('Stale rematch state');
     if (!frames || (mode === 2 ? end[8] || end[9] || !end[10] : !end[14]))
       throw Error('Unexpected result for mode ' + mode);
   }

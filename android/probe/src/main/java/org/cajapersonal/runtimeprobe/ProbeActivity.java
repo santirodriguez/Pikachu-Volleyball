@@ -26,7 +26,7 @@ public final class ProbeActivity extends SDLActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (getPackageName().endsWith(".court12") && mLayout != null) {
+        if (getPackageName().startsWith("org.cajapersonal.runtimeprobe.court") && mLayout != null) {
             setVolumeControlStream(AudioManager.STREAM_MUSIC);
             court = new CourtAudio(this);
             panel = new RallyPanel(this);

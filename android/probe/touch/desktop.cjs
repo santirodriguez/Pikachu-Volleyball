@@ -19,10 +19,10 @@ class DesktopMatch {
     this.mode = mode;
     this.render = createNativeRenderState('sharp');
     this.core = createGameCore({
-      isPlayer1Computer: false,
-      isPlayer2Computer: mode !== 3,
+      isPlayer1Computer: mode !== 3,
+      isPlayer2Computer: false,
     });
-    this.core.winningScore = 5;
+    this.primary = mode === 3 ? 0 : 1;
     this.core.setPracticeMode(mode === 2);
     this.render.applyEffects(this.core.finish().effects);
     this.core.transitionTo(GAME_STATE_IDS.START_OF_NEW_GAME);
@@ -65,7 +65,9 @@ class DesktopMatch {
         if (landed && !this.core.roundEnded && !this.core.gameEnded) {
           const x = physics.ball.punchEffectX;
           const half = x < 216 ? 0 : 1;
-          if (Math.abs(x - this.markers[half]) < 26)
+          // Leave the last point to GameCore so the score fits the HUD.
+          if (Math.abs(x - this.markers[half]) < 26 &&
+              this.core.scores[1 - half] < this.core.winningScore - 1)
             this.core.scores[1 - half]++;
         }
         return landed;
@@ -76,8 +78,8 @@ class DesktopMatch {
   serve() {
     this.chain = 0;
     const physics = this.core.physics;
-    physics.ball.initializeForNewRound(false);
-    physics.ball.x = feeds[this.feed];
+    physics.ball.initializeForNewRound(true);
+    physics.ball.x = 2 * this.core.groundHalfWidth - feeds[this.feed];
     this.core.effects.length = 0;
     this.core.emitPlayersAndBall();
     this.render.applyEffects(this.core.finish().effects);
@@ -85,19 +87,20 @@ class DesktopMatch {
 
   tick(first, second = idle) {
     const core = this.core;
-    const { player1, ball } = core.physics;
-    const contact = player1.isCollisionWithBallHappened;
+    const { player2, ball } = core.physics;
+    const contact = player2.isCollisionWithBallHappened;
     this.time++;
     if (this.mode === 1) {
       const offset = Math.round(62 * Math.sin(this.time * 0.045));
       this.markers = [108 + offset, 324 + offset];
     }
-    this.sources = [first, second];
+    this.sources = this.primary === 0 ? [first, second] : [idle, first];
     const result = stepWithActionStates(
       core,
       core.gameEnded ? [idle, idle] : this.inputs
     );
     this.render.applyEffects(result.effects);
+    if (this.mode === 2 && this.time === 1) this.serve();
     let cue = 0;
     let landed = false;
     for (const [type, name, side] of result.effects) {
@@ -109,7 +112,7 @@ class DesktopMatch {
       if (name === 'ballTouchesGround') landed = true;
     }
     if (this.mode === 2) {
-      if (!contact && player1.isCollisionWithBallHappened) {
+      if (!contact && player2.isCollisionWithBallHappened) {
         this.returns++;
         this.best = Math.max(this.best, ++this.chain);
         if (ball.isPowerHit) this.powers++;

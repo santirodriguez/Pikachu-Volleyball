@@ -22,24 +22,24 @@ final class RallyPanel extends FrameLayout {
         PAUSED, WIN, LOSS, LEFT, RIGHT, PAUSE, LANGUAGE, GUIDE, LOCAL_HELP, SCORE
     }
     private static final String[][] COPY = {
-        {"Play", "Resume", "Rematch", "End match", "Match · First to 5", "Gold · Double points", "Free practice", "Two players",
+        {"Play", "Resume", "Rematch", "End match", "Match · First to 15", "Gold · Double points", "Free practice", "Two players",
          "A · Jump with ↑", "B · Jump button", "Sound on", "Sound off", "Paused", "You win", "CPU wins", "Player 1 wins", "Player 2 wins",
-         "Pause", "Language", "Move under the ball. Use ⚡ for a power hit.", "Left: touch or second gamepad. Right: first gamepad or keyboard.", "Score"},
-        {"Jugar", "Continuar", "Revancha", "Terminar partida", "Partido · A 5 puntos", "Oro · Puntos dobles", "Práctica libre", "Dos jugadores",
+         "Pause", "Language", "You play on the right. Use ⚡ for a power hit.", "Left: touch or second gamepad. Right: first gamepad or keyboard.", "Score"},
+        {"Jugar", "Continuar", "Revancha", "Terminar partida", "Partido · A 15 puntos", "Oro · Puntos dobles", "Práctica libre", "Dos jugadores",
          "A · Saltá con ↑", "B · Botón de salto", "Sonido activado", "Sonido desactivado", "En pausa", "Ganaste", "Ganó la máquina", "Ganó el jugador 1", "Ganó el jugador 2",
-         "Pausar", "Idioma", "Ponete debajo de la pelota. Usá ⚡ para rematar.", "Izquierda: pantalla o segundo mando. Derecha: primer mando o teclado.", "Marcador"},
-        {"Juga", "Continua", "Revenja", "Acaba la partida", "Partit · A 5 punts", "Or · Punts dobles", "Pràctica lliure", "Dos jugadors",
+         "Pausar", "Idioma", "Jugás a la derecha. Usá ⚡ para rematar.", "Izquierda: pantalla o segundo mando. Derecha: primer mando o teclado.", "Marcador"},
+        {"Juga", "Continua", "Revenja", "Acaba la partida", "Partit · A 15 punts", "Or · Punts dobles", "Pràctica lliure", "Dos jugadors",
          "A · Salta amb ↑", "B · Botó de salt", "So activat", "So desactivat", "En pausa", "Has guanyat", "Ha guanyat la màquina", "Ha guanyat el jugador 1", "Ha guanyat el jugador 2",
-         "Pausa", "Idioma", "Posa’t sota la pilota. Fes servir ⚡ per rematar.", "Esquerra: pantalla o segon comandament. Dreta: primer comandament o teclat.", "Marcador"},
-        {"시작", "계속하기", "다시 하기", "경기 종료", "경기 · 5점 선취", "골드 · 점수 2배", "자유 연습", "2인 대전",
+         "Pausa", "Idioma", "Jugues a la dreta. Fes servir ⚡ per rematar.", "Esquerra: pantalla o segon comandament. Dreta: primer comandament o teclat.", "Marcador"},
+        {"시작", "계속하기", "다시 하기", "경기 종료", "경기 · 15점 선취", "골드 · 점수 2배", "자유 연습", "2인 대전",
          "A · ↑로 점프", "B · 점프 버튼", "소리 켜짐", "소리 꺼짐", "일시 정지", "승리!", "컴퓨터 승리", "플레이어 1 승리", "플레이어 2 승리",
-         "일시 정지", "언어", "공 아래로 이동하세요. ⚡로 강타하세요.", "왼쪽: 터치 또는 두 번째 패드. 오른쪽: 첫 번째 패드 또는 키보드.", "점수"},
-        {"プレイ", "再開", "再戦", "試合終了", "試合・5点先取", "ゴールド・得点2倍", "自由練習", "2人対戦",
+         "일시 정지", "언어", "오른쪽이 내 캐릭터입니다. ⚡로 강타하세요.", "왼쪽: 터치 또는 두 번째 패드. 오른쪽: 첫 번째 패드 또는 키보드.", "점수"},
+        {"プレイ", "再開", "再戦", "試合終了", "試合・15点先取", "ゴールド・得点2倍", "自由練習", "2人対戦",
          "A・↑でジャンプ", "B・ジャンプボタン", "サウンドオン", "サウンドオフ", "一時停止", "あなたの勝ち", "CPUの勝ち", "プレイヤー1の勝ち", "プレイヤー2の勝ち",
-         "一時停止", "言語", "ボールの下に移動し、⚡で強打します。", "左はタッチか2台目のパッド、右は1台目のパッドかキーボードを使います。", "スコア"},
-        {"开始", "继续", "再来一局", "结束比赛", "比赛 · 先得5分", "黄金模式 · 双倍得分", "自由练习", "双人对战",
+         "一時停止", "言語", "右側があなたです。⚡で強打します。", "左はタッチか2台目のパッド、右は1台目のパッドかキーボードを使います。", "スコア"},
+        {"开始", "继续", "再来一局", "结束比赛", "比赛 · 先得15分", "黄金模式 · 双倍得分", "自由练习", "双人对战",
          "A · 按↑跳跃", "B · 跳跃按钮", "声音已开启", "声音已关闭", "已暂停", "你赢了", "电脑获胜", "玩家1获胜", "玩家2获胜",
-         "暂停", "语言", "移动到球下方，按⚡扣球。", "左侧使用触屏或第二个手柄，右侧使用第一个手柄或键盘。", "比分"}
+         "暂停", "语言", "你在右侧。按⚡扣球。", "左侧使用触屏或第二个手柄，右侧使用第一个手柄或键盘。", "比分"}
     };
 
     // Heading, pad side, scale, opacity, reset and return.
@@ -248,7 +248,7 @@ final class RallyPanel extends FrameLayout {
         title.setTextLocale(locale);
         hint.setTextLocale(locale);
         String header="Pikachu Volleyball";
-        if(winner!=0) header=word(mode==3?(winner==1?Key.LEFT:Key.RIGHT):(winner==1?Key.WIN:Key.LOSS));
+        if(winner!=0) header=word(mode==3?(winner==1?Key.LEFT:Key.RIGHT):(winner==2?Key.WIN:Key.LOSS));
         else if(started) header=word(Key.PAUSED);
         title.setText(header+(started && mode!=2?"   "+score:""));
         boolean active=started && winner==0;
