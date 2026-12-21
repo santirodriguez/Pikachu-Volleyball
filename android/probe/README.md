@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .rally8 suffix keeps previous
+the same touch argument and apksigner. The .rally9 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -94,6 +94,28 @@ music. Do not use this exercise to certify product physics or latency.
 - Pause via the upper right control or Back. Back closes touch settings first, then exits from the pause menu.
   Focus loss, rotation, controller removal and touch cancellation pause
   play and clear input. Resume explicitly.
+
+## One device check
+
+In Practice, spend about 30 seconds on layout A. Pause, switch the jump
+row to B and play for another 30 seconds. Pause and select Test sound &
+performance. The check is also available before starting. It leaves the
+match paused and never changes the system volume.
+
+- Opening the panel requests the same double tone used by a power hit
+  unless sound is disabled or media volume is zero. Use Play test tone
+  to repeat and refresh the media level. A successful request means
+  Android accepted playback. Only the listener can confirm audibility.
+- Gamepads counts the SDL slots in use (zero to two). Check a controller
+  only if one is available. With TalkBack, check the button labels,
+  results and Back navigation.
+- Each layout shows intervals longer than 60 ms divided by all sampled
+  intervals between simulation starts. At 25 steps per second the target
+  interval is 40 ms. A dash means no intervals were collected yet.
+  Counts cover this running session across modes and exclude pauses
+  and input resets. These are neither display FPS nor input latency.
+- A screenshot of this panel and a note about sound and preferred
+  layout are enough. All counters stay in memory. No report is sent.
 
 ## Practice
 

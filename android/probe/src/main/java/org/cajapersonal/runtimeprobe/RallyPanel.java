@@ -63,9 +63,30 @@ final class RallyPanel extends FrameLayout {
     private final int[] stats = new int[3];
     void setPracticeStat(int index, int value) { stats[index]=value; }
 
+    private static final String[][] CHECK = {
+        {"Test sound & performance","Play test tone","Media volume","Gamepads","Steps over 60 ms","Media muted","Tone requested","Audio unavailable"},
+        {"Probar sonido y rendimiento","Reproducir tono","Volumen multimedia","Mandos","Intervalos de más de 60 ms","Multimedia en silencio","Tono solicitado","Audio no disponible"},
+        {"Prova de so i rendiment","Reprodueix el to","Volum multimèdia","Comandaments","Intervals de més de 60 ms","Multimèdia en silenci","To sol·licitat","Àudio no disponible"},
+        {"소리 및 성능 확인","테스트음 재생","미디어 음량","게임패드","60ms 초과 간격","미디어 음소거","재생 요청됨","오디오 사용 불가"},
+        {"音と動作の確認","テスト音を鳴らす","メディア音量","ゲームパッド","60msを超えた間隔","メディア消音中","再生をリクエストしました","音声を利用できません"},
+        {"声音与性能测试","播放测试音","媒体音量","手柄","超过60毫秒的间隔","媒体已静音","已请求播放","音频不可用"}
+    };
+    private final int[] timing=new int[4];
+    private String volume="—";
+    private int soundResult;
+    void setTiming(int i,int count) { timing[i]=count; }
+    void setSoundResult(int status,int level,int maximum) {
+        soundResult=status;
+        volume=level<0?"—":level+" / "+maximum;
+        if ((state&(1<<24))!=0 && state>=0) update(state);
+    }
+    private String ratio(int i) {
+        return timing[i+1]==0?"—":timing[i]+" / "+timing[i+1];
+    }
+
     private final SharedPreferences prefs;
     private final ScrollView sheet;
-    private final Button[] rows = new Button[7];
+    private final Button[] rows = new Button[8];
     private final TextView title, hint;
     private final Button pause;
     private int language, state = -1;
@@ -133,7 +154,7 @@ final class RallyPanel extends FrameLayout {
         pause.setPadding(0,0,0,0);
         pause.setSoundEffectsEnabled(false);
         paint(pause,0xff94c0ec,false);
-        pause.setOnClickListener(v -> choose(7));
+        pause.setOnClickListener(v -> choose(8));
         addView(pause,new LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END));
         sheet.setVisibility(GONE);
         pause.setVisibility(GONE);
@@ -162,7 +183,8 @@ final class RallyPanel extends FrameLayout {
 
     void update(int flags) {
         boolean settings=(flags&(1<<20))!=0;
-        boolean entering = (state & 16)==0 || state<0 || ((flags^state)&(1<<20))!=0;
+        boolean checking=(flags&(1<<24))!=0;
+        boolean entering = (state & 16)==0 || state<0 || ((flags^state)&((1<<20)|(1<<24)))!=0;
         state=flags;
         boolean paused=(flags&16)!=0, started=(flags&32)!=0;
         int mode=(flags>>2)&3, winner=(flags>>6)&3, selected=(flags>>8)&7;
@@ -183,14 +205,19 @@ final class RallyPanel extends FrameLayout {
         boolean active=started && winner==0;
         Key[] modes={Key.MATCH,Key.GOLD,Key.PRACTICE,Key.LOCAL};
         String[] controls=CONTROLS[language];
+        String[] check=CHECK[language];
         String[] labels= new String[]{word(winner!=0?Key.AGAIN:started?Key.RESUME:Key.PLAY),
                 word(active?Key.END:modes[mode]),word((flags&1)!=0?Key.JUMP:Key.PAD),
-                word((flags&2)!=0?Key.OFF:Key.ON),word(Key.LANGUAGE)+"  ·  "+NAMES[language],controls[0]};
+                word((flags&2)!=0?Key.OFF:Key.ON),word(Key.LANGUAGE)+"  ·  "+NAMES[language],controls[0],check[0]};
         String[] drill=PRACTICE[language];
         boolean practicing=mode==2 && started;
         if (practicing) {
-            labels=java.util.Arrays.copyOf(labels,7);
-            labels[6]=drill[0];
+            labels=java.util.Arrays.copyOf(labels,8);
+            labels[7]=drill[0];
+        }
+        if (checking) {
+            title.setText(check[0]);
+            labels=new String[]{check[1],word((flags&2)!=0?Key.OFF:Key.ON),controls[7]};
         }
         if (settings) {
             title.setText(controls[0]);
@@ -211,6 +238,12 @@ final class RallyPanel extends FrameLayout {
         String help=mode==2?drill[4]:word(mode==3?Key.LOCAL_HELP:Key.GUIDE);
         if (practicing) {
             help=drill[1]+" "+stats[0]+"  ·  "+drill[2]+" "+stats[1]+"  ·  "+drill[3]+" "+stats[2];
+        }
+        hint.setAccessibilityLiveRegion(checking?ACCESSIBILITY_LIVE_REGION_POLITE:ACCESSIBILITY_LIVE_REGION_NONE);
+        if (checking) {
+            String status=soundResult==0?word(Key.OFF):check[4+soundResult];
+            help=status+"\n"+check[2]+"  "+volume+"\n"+check[3]+"  "+((flags>>25)&3)
+                +"\n\n"+check[4]+"\nA   "+ratio(0)+"     B   "+ratio(2);
         }
         hint.setText(help);
         if(entering) sheet.scrollTo(0,0);

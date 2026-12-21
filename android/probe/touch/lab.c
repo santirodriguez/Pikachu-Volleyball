@@ -3,6 +3,7 @@
 #include <quickjs.h>
 #include <jni.h>
 #include "ownership.h"
+#include "cadence.h"
 
 typedef struct {
     JSContext *ctx;
@@ -13,6 +14,8 @@ typedef struct {
     int previousUI, source;
     int selected, mode, axis[2][2];
     Ownership ownership;
+    Cadence cadence;
+    bool diagnostics;
     unsigned binding;
     bool muted, settings, mirror, large, dim, background;
     SDL_Rect safe;
@@ -55,6 +58,7 @@ static int bridge(int op, int value);
 static bool reset(Lab *l) {
     if (l->paused) bridge(2,0);
     l->selected=0;
+    l->cadence.valid=false;
     SDL_zeroa(l->axis);
     SDL_zero(l->ownership);
 
@@ -124,6 +128,22 @@ static int preferences(Lab *l) {
 
 static bool activate(Lab *l, int item) {
     if (l->background) return true;
+    if (l->diagnostics) {
+        if (item==2) {
+            l->diagnostics=false;
+            l->selected=6;
+            return true;
+        }
+        if (item>2) return true;
+        l->selected=item;
+        if (item==1) {
+            l->muted=!l->muted;
+            bridge(1,preferences(l));
+            if (l->muted) bridge(2,0);
+        }
+        bridge(8,l->muted);
+        return true;
+    }
     if (l->settings) {
         l->selected=item;
         switch (item) {
@@ -137,6 +157,16 @@ static bool activate(Lab *l, int item) {
         return true;
     }
     if (item==6) {
+        l->diagnostics=true;
+        l->selected=0;
+        for (int i=0;i<2;i++) {
+            bridge(9+i*2,l->cadence.late[i]);
+            bridge(10+i*2,l->cadence.intervals[i]);
+        }
+        bridge(8,l->muted);
+        return true;
+    }
+    if (item==7) {
         if (l->mode!=2 || !l->started) return true;
         if (send_input(l,"repeat","",0,0,0)<0 || !read_view(l)) return false;
         l->paused=false;
@@ -187,11 +217,11 @@ static bool command(Lab *l, char key, bool down) {
     if (!key || l->background) return true;
     if (l->paused) {
         if (!down) return true;
-        int count=l->settings?5:(l->mode==2 && l->started?7:6);
+        int count=l->diagnostics?3:l->settings?5:(l->mode==2 && l->started?8:7);
         if (key=='U' || key=='L') l->selected=(l->selected+count-1)%count;
         if (key=='D' || key=='R') l->selected=(l->selected+1)%count;
         if (key=='H' || key=='J') return activate(l,l->selected);
-        if (key=='P') return activate(l,l->settings?4:0);
+        if (key=='P') return activate(l,l->diagnostics?2:l->settings?4:0);
         return true;
     }
     if (key=='P') {
@@ -376,7 +406,8 @@ static void draw(SDL_Renderer *r, Lab *l) {
         SDL_FRect *areas[]={&l->pad,&l->hit,&l->jump};
         for (int i=0;i<3;i++) areas[i]->x=2*mid-areas[i]->x-areas[i]->w;
     }
-    int ui=(l->settings<<20) | ((preferences(l)>>4)<<21) | l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
+    int pads=(l->devices[0]!=NULL)+(l->devices[1]!=NULL);
+    int ui=(pads<<25) | (l->diagnostics<<24) | (l->settings<<20) | ((preferences(l)>>4)<<21) | l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
         (l->started<<5) | (l->v[WIN]<<6) | (l->selected<<8) |
         (l->v[LEFT]<<12) | (l->v[RIGHT]<<16);
     if (ui!=l->previousUI) {
@@ -442,6 +473,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
     while (true) {
         Uint64 now = SDL_GetTicks();
         if (!l->paused && now >= next) {
+            record_step(&l->cadence,l->split,now);
             int effect = send_input(l,"step","",0,0,0);
             if (effect < 0 || !read_view(l)) return false;
             l->direction = send_input(l,"direction","",0,0,0);
@@ -470,14 +502,14 @@ static bool run(SDL_Renderer *r, Lab *l) {
             return true;
         case SDL_EVENT_USER:
             if (l->background) break;
-            if (e.user.code>=1 && e.user.code<=7) {
+            if (e.user.code>=1 && e.user.code<=8) {
                 if (l->paused && !activate(l,e.user.code-1)) return false;
                 dirty=true;
                 break;
             }
-            if (e.user.code==8 && l->paused) break;
-            if (l->settings) {
-                if (!activate(l,4)) return false;
+            if (e.user.code==9 && l->paused) break;
+            if (l->settings || l->diagnostics) {
+                if (!activate(l,l->diagnostics?2:4)) return false;
                 dirty=true;
                 break;
             }
@@ -534,6 +566,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
             for(int i=0;i<2;i++) {
                 if (!l->devices[i]) {
                     l->devices[i]=SDL_OpenGamepad(e.gdevice.which);
+                    dirty=true;
                     break;
                 }
             }

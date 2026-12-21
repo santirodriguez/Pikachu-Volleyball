@@ -17,8 +17,8 @@ android {
         versionCode 1
         versionName '0.1-probe'
         if (touchLab) {
-            applicationIdSuffix '.rally8'
-            versionName '0.8-rally'
+            applicationIdSuffix '.rally9'
+            versionName '0.9-rally'
         }
         manifestPlaceholders = [labLabel: touchLab ? 'Pulse Rally' : 'Pulse Lab']
         ndk { abiFilters 'arm64-v8a', 'x86_64' }

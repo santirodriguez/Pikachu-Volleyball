@@ -25,7 +25,8 @@ public final class ProbeActivity extends SDLActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (getPackageName().endsWith(".rally8") && mLayout != null) {
+        if (getPackageName().endsWith(".rally9") && mLayout != null) {
+            setVolumeControlStream(AudioManager.STREAM_MUSIC);
             panel = new RallyPanel(this);
             mLayout.addView(panel, new android.widget.RelativeLayout.LayoutParams(-1,-1));
         }
@@ -70,12 +71,14 @@ public final class ProbeActivity extends SDLActivity {
                 return 0;
             }
         }
-        if (op >= 3 && op <= 7) {
+        if (op >= 3 && op <= 12) {
             ui.post(() -> {
                 if (panel == null || isDestroyed()) return;
                 if (op == 3) panel.update(value);
                 else if (op == 4) panel.cycle();
-                else panel.setPracticeStat(op-5,value);
+                else if (op <= 7) panel.setPracticeStat(op-5,value);
+                else if (op == 8) checkSound(value!=0);
+                else panel.setTiming(op-9,value);
             });
         } else if (op == 1) {
             getPreferences(MODE_PRIVATE).edit().putInt("controls_v1", value).apply();
@@ -88,25 +91,41 @@ public final class ProbeActivity extends SDLActivity {
         return 0;
     }
 
-    private void playCue(int cue) {
-        if (!hasWindowFocus() || isFinishing() || isDestroyed() || audio == null) return;
+    private void checkSound(boolean muted) {
+        int volume=-1, maximum=-1;
+        try {
+            if (audio!=null) {
+                volume=audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+                maximum=audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            }
+        } catch (RuntimeException unavailable) {
+            volume=-1;
+        }
+        int status=muted?0:volume==0?1:playCue(2)?2:3;
+        panel.setSoundResult(status,volume,maximum);
+    }
+
+    private boolean playCue(int cue) {
+        if (!hasWindowFocus() || isFinishing() || isDestroyed() || audio == null) return false;
         try {
             if (!acquired) {
                 acquired = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
             }
-            if (!acquired) return;
+            if (!acquired) return false;
             if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, cue == 0 ? 20 : 36);
             int type = cue == 3 ? ToneGenerator.TONE_PROP_ACK :
                 cue == 2 ? ToneGenerator.TONE_PROP_BEEP2 : ToneGenerator.TONE_PROP_BEEP;
             int duration = cue == 0 ? 45 : cue == 1 ? 80 : 175;
             if (!tone.startTone(type, duration)) {
                 releaseAudio();
-                return;
+                return false;
             }
             ui.removeCallbacks(release);
             ui.postDelayed(release, duration + 105);
+            return true;
         } catch (RuntimeException unavailable) {
             releaseAudio();
+            return false;
         }
     }
 
