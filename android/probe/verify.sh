@@ -6,7 +6,7 @@ tools="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
 package=org.cajapersonal.runtimeprobe
-if [[ ${2:-} == touch ]]; then package+=.court13; fi
+if [[ ${2:-} == touch ]]; then package+=.court14; fi
 grep -Fq "package: name='$package'" <<< "$badging"
 grep -Fxq "sdkVersion:'26'" <<< "$badging"
 grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
@@ -25,8 +25,25 @@ with zipfile.ZipFile(sys.argv[1]) as package:
     libraries = {f'lib/{abi}/lib{name}.so': machine
                  for abi, machine in machines.items() for name in ('main', 'SDL3')}
     assets = {'assets/pulse.js', 'assets/QuickJS.txt', 'assets/SDL.txt'}
-    if sys.argv[2].endswith('.court13'):
+    if sys.argv[2].endswith('.court14'):
         assets.add('assets/touch.js')
+        assets.add('assets/opening.bin')
+        opening = package.read('assets/opening.bin')
+        fps, count = unpack_from('>HH', opening)
+        if fps != 25 or count != 246:
+            sys.exit('Unexpected title timing')
+        offset = 4
+        for frame in range(count):
+            draws, = unpack_from('>H', opening, offset)
+            offset += 2
+            for _ in range(draws):
+                x, y, w, h, _, _, dw, dh, alpha, tile = unpack_from('>10h', opening, offset)
+                if (min(x, y, w, h, dw, dh, alpha) < 0 or x+w > 476 or y+h > 885
+                        or alpha > 255 or tile not in (0, 1)):
+                    sys.exit(f'Invalid opening sprite on frame {frame}')
+                offset += 20
+        if offset != len(opening):
+            sys.exit('Unexpected trailing title data')
         assets.add('assets/sprite_sheet.png')
         assets.add('assets/bgm.mp3')
         assets.update(f'assets/WAVE{n}_1.wav' for n in range(140,147))

@@ -42,16 +42,27 @@ public final class ProbeActivity extends SDLActivity {
             }, ui).build();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, ProbeActivity::back);
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
     }
 
-    @Override public void onBackPressed() { back(); }
+    void titleCue(boolean start) {
+        if (court != null) court.play(1 << (start ? 4 : 3), true);
+    }
+
+    private void handleBack() {
+        if (panel == null || !panel.titleBack()) back();
+    }
+
+    @Override public void onBackPressed() { handleBack(); }
 
     // The SDL surface consumes physical Back before Activity.onBackPressed.
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
-        if (event.getKeyCode() != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event);
-        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) back();
+        if (event.getKeyCode() != KeyEvent.KEYCODE_BACK) {
+            if (panel != null && panel.titleKey(event)) return true;
+            return super.dispatchKeyEvent(event);
+        }
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) handleBack();
         return true;
     }
 
@@ -158,6 +169,7 @@ public final class ProbeActivity extends SDLActivity {
     }
 
     @Override protected void onPause() {
+        if (panel!=null) panel.resetLaunch();
         if (court!=null) court.pause();
         releaseAudio();
         super.onPause();

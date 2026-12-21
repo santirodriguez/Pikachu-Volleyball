@@ -2,6 +2,7 @@
 const webpack = require('webpack');
 const path = require('node:path');
 const desktop = process.argv.includes('--desktop');
+if (desktop) require('./opening.cjs');
 webpack(
   {
     mode: 'production',

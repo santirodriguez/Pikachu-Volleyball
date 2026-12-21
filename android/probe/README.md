@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .court13 suffix keeps previous
+the same touch argument and apksigner. The .court14 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -73,9 +73,18 @@ and compares the bundled touch traces on Node and QuickJS.
 Gradle bundles the shared physics, GameCore and NativeRenderState for
 the touch APK. The renderer uses the same atlas, anchors, sprite flips,
 animation frames, score digits and fade commands as the native desktop
-build. The Android menu retains native controls, the desktop sunset and
-the dark palette with a two-column layout on wide screens. It skips the
-desktop opening sequence. Full desktop menu parity is still pending.
+build. The desktop core and renderer generate opening.bin during the touch build.
+It stores the opening mark and title draw commands against the existing
+atlas, including the first fully expanded selection. Android presents them
+at the shared default cadence and holds the final frame to avoid idle draws.
+Tap to skip or use Back. Disabled system animations and touch exploration
+bypass the opening. The title does not start an unattended demo.
+
+Tap a title choice or its localized shortcut to start a right-side solo
+match or a local match. Options opens the native mode and settings panel
+with Gold, practice, audio, language, controls and diagnostics. Back from
+this panel returns to the title. The native pause and rematch sheets keep
+the sunset and switch to two columns on wide screens.
 Music and sound effects come from the same eight audio files as Linux. The older robot model remains a host
 regression fixture.
 

@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -82,6 +83,86 @@ final class RallyPanel extends FrameLayout {
     }
     private String ratio(int i) {
         return timing[i+1]==0?"—":timing[i]+" / "+timing[i+1];
+    }
+
+    private static final String[][] HOME = {
+        {"1 Player","2 Players","Options","Tap to skip"},
+        {"1 jugador","2 jugadores","Opciones","Tocá para saltar"},
+        {"1 jugador","2 jugadors","Opcions","Toca per saltar"},
+        {"1인 대전","2인 대전","설정","탭하여 건너뛰기"},
+        {"1人プレイ","2人プレイ","設定","タップでスキップ"},
+        {"单人","双人","设置","轻触跳过"}
+    };
+    private final LinearLayout home, choices;
+    private final TextView skip;
+    private ClassicTitle classic;
+    private boolean options, launching;
+    private int cursor;
+    private final Button[] shortcuts = new Button[3];
+
+    private void highlight(int index) {
+        cursor=index;
+        for (int i=0;i<3;i++) {
+            shortcuts[i].setSelected(i==index);
+            paint(shortcuts[i],i==index?0xfff7dc52:0xff143b57,i==index);
+        }
+    }
+
+    private void cue(boolean start) {
+        if ((state&2)==0) ((ProbeActivity)getContext()).titleCue(start);
+    }
+
+    private void openChoice(int mode) {
+        if (state<0 || launching || home.getVisibility()!=VISIBLE) return;
+        if (mode<0) {
+            cue(false);
+            options=true;
+            update(state);
+            sheet.scrollTo(0,0);
+            return;
+        }
+        launching=true;
+        cue(true);
+        // SDL processes these row activations in order, using the same saved mode as Options.
+        int changes=(mode-((state>>2)&3)+4)%4;
+        for (int i=0;i<changes;i++) choose(1);
+        choose(0);
+    }
+
+    void resetLaunch() {
+        // SDL drops queued menu events when the activity goes into the background.
+        launching=false;
+    }
+
+    boolean titleBack() {
+        if (classic==null || state<0 || (state&32)!=0 || (state&((1<<20)|(1<<24)))!=0) return false;
+        if (options) {
+            options=false;
+            update(state);
+            return true;
+        }
+        return classic.skip();
+    }
+
+    boolean titleKey(KeyEvent e) {
+        if (classic==null || home.getVisibility()!=VISIBLE) return false;
+        int delta=0;
+        switch(e.getKeyCode()) {
+            case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_LEFT: delta=-1; break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_DPAD_RIGHT: delta=1; break;
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_Z: case KeyEvent.KEYCODE_P:
+            case KeyEvent.KEYCODE_BUTTON_A: case KeyEvent.KEYCODE_BUTTON_B:
+            case KeyEvent.KEYCODE_BUTTON_X: case KeyEvent.KEYCODE_BUTTON_START: break;
+            default: return false;
+        }
+        if (e.getAction()==KeyEvent.ACTION_DOWN && e.getRepeatCount()==0 && !classic.skip()) {
+            if (delta!=0) {
+                highlight((cursor+delta+3)%3);
+                cue(false);
+            } else shortcuts[cursor].performClick();
+        }
+        return true;
     }
 
     private final SharedPreferences prefs;
@@ -176,6 +257,45 @@ final class RallyPanel extends FrameLayout {
         paint(pause,0xff94c0ec,false);
         pause.setOnClickListener(v -> choose(8));
         addView(pause,new LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END));
+        home=new LinearLayout(c);
+        home.setOrientation(LinearLayout.VERTICAL);
+        home.setBackgroundColor(0xff000000);
+        home.setGravity(Gravity.CENTER_HORIZONTAL);
+        home.setClickable(true);
+        home.setVisibility(GONE);
+        addView(home,new LayoutParams(-1,-1));
+        choices=new LinearLayout(c);
+        choices.setVisibility(GONE);
+        skip=label(c,15);
+        skip.setMinHeight(dp(56));
+        skip.setTextColor(0xffffdc4b);
+        try {
+            classic=new ClassicTitle(c, () -> {
+                skip.setVisibility(GONE);
+                choices.setVisibility(VISIBLE);
+            },this::openChoice);
+            home.addView(classic,new LinearLayout.LayoutParams(-1,0,1));
+            skip.setOnClickListener(v -> classic.skip());
+            home.addView(skip);
+            home.addView(choices,new LinearLayout.LayoutParams(-1,-2));
+            for (int i=0;i<3;i++) {
+                int mode=i==0?0:i==1?3:-1;
+                Button b=shortcuts[i]=new Button(c);
+                b.setAllCaps(false);
+                b.setTextSize(15);
+                b.setTypeface(Typeface.DEFAULT_BOLD);
+                b.setSoundEffectsEnabled(false);
+                b.setMinHeight(dp(50));
+                b.setPadding(dp(3),dp(4),dp(3),dp(4));
+                b.setOnClickListener(v -> openChoice(mode));
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+                lp.setMargins(dp(3),dp(3),dp(3),dp(3));
+                choices.addView(b,lp);
+            }
+            highlight(0);
+        } catch (java.io.IOException failure) {
+            android.util.Log.w("RallyPanel","Using text menu",failure);
+        }
         sheet.setVisibility(GONE);
         pause.setVisibility(GONE);
     }
@@ -213,6 +333,7 @@ final class RallyPanel extends FrameLayout {
         int available=MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight();
         boolean wide=available>=dp(600) && available>MeasureSpec.getSize(height);
         int span=Math.min(dp(wide?820:370),available);
+        if (classic!=null) choices.getLayoutParams().width=Math.min(dp(580),available);
         sheet.getLayoutParams().width=span;
         shell.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
         navigation.getLayoutParams().width=wide?Math.max(dp(246),span*2/5):-1;
@@ -240,11 +361,22 @@ final class RallyPanel extends FrameLayout {
         int left=(flags>>12)&15, right=(flags>>16)&15;
         String score=left+" – "+right;
         Locale locale=Locale.forLanguageTag(TAGS[language]);
-        sheet.setVisibility(paused?VISIBLE:GONE);
+        if (started) {
+            launching=false;
+            options=false;
+            if (classic!=null) classic.skip();
+        }
+        boolean showHome=classic!=null && paused && !started && !checking && !settings && !options;
+        home.setVisibility(showHome?VISIBLE:GONE);
+        if (showHome) {
+            skip.setText(HOME[language][3]);
+            for (int i=0;i<3;i++) shortcuts[i].setText(HOME[language][i]);
+        }
+        sheet.setVisibility(paused && !showHome?VISIBLE:GONE);
         pause.setVisibility(paused?GONE:VISIBLE);
         pause.setTextLocale(locale);
         pause.setContentDescription(word(Key.PAUSE)+(mode==2?"":". "+word(Key.SCORE)+" "+score));
-        if (!paused) return;
+        if (!paused || showHome) return;
         title.setTextLocale(locale);
         hint.setTextLocale(locale);
         String header="Pikachu Volleyball";
