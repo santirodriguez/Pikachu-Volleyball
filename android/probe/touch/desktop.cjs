@@ -15,13 +15,15 @@ const idle = { createSnapshot: () => ({ down: {}, pressed: {} }) };
 const feeds = [56, 108, 164, 84, 140];
 
 class DesktopMatch {
-  constructor(mode) {
+  constructor(mode, points = 15, fps = 25) {
     this.mode = mode;
     this.render = createNativeRenderState('sharp');
     this.core = createGameCore({
       isPlayer1Computer: mode !== 3,
-      isPlayer2Computer: false,
+      isPlayer2Computer: mode === 4,
     });
+    this.core.winningScore = [5, 10, 15].includes(points) ? points : 15;
+    this.core.normalFPS = [20, 25, 30].includes(fps) ? fps : 25;
     this.primary = mode === 3 ? 0 : 1;
     this.core.setPracticeMode(mode === 2);
     this.render.applyEffects(this.core.finish().effects);

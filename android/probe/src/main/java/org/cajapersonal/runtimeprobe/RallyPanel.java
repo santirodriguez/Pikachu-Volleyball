@@ -93,6 +93,41 @@ final class RallyPanel extends FrameLayout {
         {"1人プレイ","2人プレイ","設定","タップでスキップ"},
         {"单人","双人","设置","轻触跳过"}
     };
+    private static final int GAME_SETTINGS=1<<27, DEMO=1<<28;
+    private final GameOptions gameOptions;
+    private final TextView demoLabel;
+    private final Runnable autoplay=this::startDemo;
+    private boolean demoShown;
+    private void startDemo() {
+        if (home.isShown() && choices.isShown() && hasWindowFocus() && !launching
+                && gameOptions.get(5)==0 && android.animation.ValueAnimator.areAnimatorsEnabled()
+                && !getContext().getSystemService(android.view.accessibility.AccessibilityManager.class)
+                        .isTouchExplorationEnabled()) choose(9);
+    }
+
+    private void resetDemoTimer() {
+        removeCallbacks(autoplay);
+        if (!demoShown && choices.isShown() && hasWindowFocus() && gameOptions.get(5)==0)
+            postDelayed(autoplay,9000);
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        resetDemoTimer();
+    }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (home.isShown()) {
+            if (e.getActionMasked()==android.view.MotionEvent.ACTION_DOWN) removeCallbacks(autoplay);
+            else if (e.getActionMasked()==android.view.MotionEvent.ACTION_UP) resetDemoTimer();
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
+    void refreshOptions() {
+        if (state>=0) update(state);
+    }
+
     private final LinearLayout home, choices;
     private final TextView skip;
     private ClassicTitle classic;
@@ -102,6 +137,7 @@ final class RallyPanel extends FrameLayout {
 
     private void highlight(int index) {
         cursor=index;
+        resetDemoTimer();
         for (int i=0;i<3;i++) {
             shortcuts[i].setSelected(i==index);
             paint(shortcuts[i],i==index?0xfff7dc52:0xff143b57,i==index);
@@ -135,7 +171,7 @@ final class RallyPanel extends FrameLayout {
     }
 
     boolean titleBack() {
-        if (classic==null || state<0 || (state&32)!=0 || (state&((1<<20)|(1<<24)))!=0) return false;
+        if (classic==null || state<0 || (state&32)!=0 || (state&((1<<20)|(1<<24)|GAME_SETTINGS))!=0) return false;
         if (options) {
             options=false;
             update(state);
@@ -198,6 +234,7 @@ final class RallyPanel extends FrameLayout {
     RallyPanel(ProbeActivity c) {
         super(c);
         prefs = c.getPreferences(Context.MODE_PRIVATE);
+        gameOptions=new GameOptions(prefs);
         String tag = prefs.getString("language", Locale.getDefault().getLanguage());
         for (int i = 0; i < TAGS.length; i++) {
             if (TAGS[i].equals(tag) || TAGS[i].startsWith(tag + "-")) language = i;
@@ -273,6 +310,7 @@ final class RallyPanel extends FrameLayout {
             classic=new ClassicTitle(c, () -> {
                 skip.setVisibility(GONE);
                 choices.setVisibility(VISIBLE);
+                resetDemoTimer();
             },this::openChoice);
             home.addView(classic,new LinearLayout.LayoutParams(-1,0,1));
             skip.setOnClickListener(v -> classic.skip());
@@ -296,6 +334,11 @@ final class RallyPanel extends FrameLayout {
         } catch (java.io.IOException failure) {
             android.util.Log.w("RallyPanel","Using text menu",failure);
         }
+        demoLabel=label(c,14);
+        demoLabel.setBackgroundColor(0xca051723);
+        demoLabel.setTextColor(0xffffdc4b);
+        demoLabel.setVisibility(GONE);
+        addView(demoLabel,new LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
         sheet.setVisibility(GONE);
         pause.setVisibility(GONE);
     }
@@ -350,9 +393,11 @@ final class RallyPanel extends FrameLayout {
     }
 
     void update(int flags) {
+        boolean custom=(flags&GAME_SETTINGS)!=0;
+        boolean demo=(flags&DEMO)!=0;
         boolean settings=(flags&(1<<20))!=0;
         boolean checking=(flags&(1<<24))!=0;
-        boolean entering = (state & 16)==0 || state<0 || ((flags^state)&((1<<20)|(1<<24)))!=0;
+        boolean entering = (state & 16)==0 || state<0 || ((flags^state)&((1<<20)|(1<<24)|GAME_SETTINGS))!=0;
         boolean visibilityChanged=((state^flags)&16)!=0;
         state=flags;
         if (visibilityChanged) updateGestureEdges();
@@ -366,14 +411,19 @@ final class RallyPanel extends FrameLayout {
             options=false;
             if (classic!=null) classic.skip();
         }
-        boolean showHome=classic!=null && paused && !started && !checking && !settings && !options;
+        if (demo) demoShown=true;
+        if (started) demoShown=false;
+        demoLabel.setVisibility(demo?VISIBLE:GONE);
+        if (demo) demoLabel.setText(gameOptions.demo(language));
+        boolean showHome=classic!=null && paused && !started && !checking && !settings && !custom && !options;
         home.setVisibility(showHome?VISIBLE:GONE);
+        resetDemoTimer();
         if (showHome) {
             skip.setText(HOME[language][3]);
             for (int i=0;i<3;i++) shortcuts[i].setText(HOME[language][i]);
         }
         sheet.setVisibility(paused && !showHome?VISIBLE:GONE);
-        pause.setVisibility(paused?GONE:VISIBLE);
+        pause.setVisibility(paused || demo?GONE:VISIBLE);
         pause.setTextLocale(locale);
         pause.setContentDescription(word(Key.PAUSE)+(mode==2?"":". "+word(Key.SCORE)+" "+score));
         if (!paused || showHome) return;
@@ -389,12 +439,17 @@ final class RallyPanel extends FrameLayout {
         String[] check=CHECK[language];
         String[] labels= new String[]{word(winner!=0?Key.AGAIN:started?Key.RESUME:Key.PLAY),
                 word(active?Key.END:modes[mode]),word((flags&1)!=0?Key.JUMP:Key.PAD),
-                word((flags&2)!=0?Key.OFF:Key.ON),word(Key.LANGUAGE)+"  ·  "+NAMES[language],controls[0],check[0]};
+                word((flags&2)!=0?Key.OFF:Key.ON),word(Key.LANGUAGE)+"  ·  "+NAMES[language],controls[0],gameOptions.heading(language)};
+        if (!active && mode==0) labels[1]=labels[1].replace("15",String.valueOf(gameOptions.points()));
         String[] drill=PRACTICE[language];
         boolean practicing=mode==2 && started;
         if (practicing) {
             labels=java.util.Arrays.copyOf(labels,8);
             labels[7]=drill[0];
+        }
+        if (custom) {
+            title.setText(gameOptions.heading(language));
+            labels=gameOptions.labels(language,check[0],controls[7]);
         }
         if (checking) {
             title.setText(check[0]);
@@ -426,7 +481,7 @@ final class RallyPanel extends FrameLayout {
             help=status+"\n"+check[2]+"  "+volume+"\n"+check[3]+"  "+((flags>>25)&3)
                 +"\n\n"+check[4]+"\nA   "+ratio(0)+"     B   "+ratio(2);
         }
-        hint.setText(help);
+        hint.setText(custom?gameOptions.hint(language):help);
         if(entering) sheet.scrollTo(0,0);
         sheet.post(() -> {
             if (state!=flags || !paused) return;

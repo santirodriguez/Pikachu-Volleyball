@@ -17,8 +17,8 @@ android {
         versionCode 1
         versionName '0.1-probe'
         if (touchLab) {
-            applicationIdSuffix '.court14'
-            versionName '3.1.0-preview4'
+            applicationIdSuffix '.court15'
+            versionName '3.1.0-preview5'
         }
         manifestPlaceholders = [labLabel: touchLab ? 'Pikachu Volleyball' : 'Pulse Lab']
         ndk { abiFilters 'arm64-v8a', 'x86_64' }

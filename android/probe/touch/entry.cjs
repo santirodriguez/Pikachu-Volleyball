@@ -113,7 +113,7 @@ globalThis.dispatch = (op, id, zone, x, y) => {
     case 'restart':
       mode = zone || 0;
       game = desktop
-        ? new DesktopMatch(mode)
+        ? new DesktopMatch(mode, x, y)
         : mode === 1
         ? new Rally()
         : new Match(mode === 2, mode === 3);

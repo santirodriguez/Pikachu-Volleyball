@@ -26,7 +26,9 @@ final class CourtAudio {
     private boolean prepared, focused, active, closed, interrupted;
     private final Runnable releasePreview=() -> { if (!active) pause(); };
 
-    CourtAudio(Activity owner) {
+    private final GameOptions options;
+    CourtAudio(Activity owner, GameOptions options) {
+        this.options=options;
         activity=owner;
         manager=owner.getSystemService(AudioManager.class);
         AudioAttributes attrs=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
@@ -82,7 +84,7 @@ final class CourtAudio {
     }
 
     private void startIfReady() {
-        if (!closed && active && focused && !interrupted && prepared && !music.isPlaying()) music.start();
+        if (options.get(0)==0 && !closed && active && focused && !interrupted && prepared && !music.isPlaying()) music.start();
     }
 
     void resume() {
@@ -93,7 +95,9 @@ final class CourtAudio {
 
     // Three 7-bit banks encode center, left and right in desktop asset order.
     boolean play(int mask,boolean preview) {
-        if ((!preview && !active) || !acquire()) return false;
+        int effects=options.get(1);
+        if (effects==2 || (!preview && !active) || !acquire()) return false;
+        if (effects==1) mask=(mask | (mask>>7) | (mask>>14)) & 127;
         if (preview) {
             ui.removeCallbacks(releasePreview);
             ui.postDelayed(releasePreview,1200);

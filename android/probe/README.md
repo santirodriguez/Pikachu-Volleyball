@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .court14 suffix keeps previous
+the same touch argument and apksigner. The .court15 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -78,7 +78,11 @@ It stores the opening mark and title draw commands against the existing
 atlas, including the first fully expanded selection. Android presents them
 at the shared default cadence and holds the final frame to avoid idle draws.
 Tap to skip or use Back. Disabled system animations and touch exploration
-bypass the opening. The title does not start an unattended demo.
+bypass the opening and automatic demo. After nine idle seconds on the
+title, two CPU players play a silent demo without touch controls. Tap,
+press a key or use a gamepad button to leave. Limit the demo to 30
+simulation seconds once per title visit. Backgrounding, focus loss or
+resizing the court also ends the demo. No score is carried over.
 
 Tap a title choice or its localized shortcut to start a right-side solo
 match or a local match. Options opens the native mode and settings panel
@@ -91,9 +95,9 @@ regression fixture.
 ## Play and settings
 
 - In solo modes you control the right player. The CPU serves first in Match and Gold. Jump and hit in the air for a power shot.
-  First to 15 wins. The end animation runs before the rematch panel.
+  First to 15 wins by default. The end animation runs before the rematch panel.
 - Gold uses the shared court. A landing on the moving gold strip
-  earns two points, capped at 15. Practice resets after a landing without scoring.
+  earns two points, capped at the winning score. Practice resets after a landing without scoring.
 - Tap the mode row before starting. During a match this row ends the
   match and returns to the mode selector. Rematch resets the scores.
 - Layout A jumps with the top of the directional pad. Layout B adds a
@@ -103,7 +107,12 @@ regression fixture.
   at 20% gain. Stereo samples play at 35% gain with directional balance.
   Pause suspends playback and abandons focus. Resume continues the track.
   The diagnostic panel previews the actual power hit sample.
-- Mode, layout, touch settings, mute and language are stored in private preferences.
+- Options → Game settings offers independent music and effects
+  (stereo, mono or off), speed (20, 25 or 30 simulation steps per second),
+  winning score (5, 10 or 15), sharp or smooth filtering and automatic demo.
+  Speed, target and filtering apply to new matches. The master sound
+  switch still overrides both audio preferences.
+- Game settings, mode, layout, touch settings, mute and language are stored in private preferences.
   Process recreation opens the menu. Live scores are intentionally transient.
 - Pause via the upper right control or Back. Back closes touch settings first, then exits from the pause menu.
   Focus loss, rotation and controller removal pause play and clear input.
@@ -115,7 +124,7 @@ regression fixture.
 ## One device check
 
 In Practice, spend about 30 seconds on layout A. Pause, switch the jump
-row to B and play for another 30 seconds. Pause and select Test sound &
+row to B and play for another 30 seconds. Pause and select Game settings → Test sound &
 performance. The check is also available before starting. It leaves the
 match paused and never changes the system volume.
 
@@ -136,7 +145,7 @@ match paused and never changes the system volume.
 
 ## Practice
 
-Five opening drops cycle across the left half. The turquoise marker
+Five opening drops cycle across the right half. The turquoise marker
 tracks the ball near the top of the court. Only human contacts count
 toward the best streak. A power hit counts as one return and one power hit.
 Pause for totals or select Repeat serve to reset the current drop and
@@ -168,7 +177,7 @@ A TalkBack user session is needed before claiming full accessibility.
 
 ## Local controls
 
-Select Two players for local play to 15. Left uses touch or the second
+Select Two players for local play with the chosen target score. Left uses touch or the second
 connected SDL gamepad. Right uses the first gamepad or keyboard. Connect
 a controller or keyboard before starting. There is no CPU fallback in
 this mode. Removal pauses play and clears both players. Reconnection

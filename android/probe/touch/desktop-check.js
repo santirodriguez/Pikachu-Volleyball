@@ -91,3 +91,31 @@
   }
   if (!ground) throw Error('Missing landing audio');
 }
+
+// The idle match uses two CPU players. Neither a held action nor its score
+// may carry into the first playable match.
+{
+  const send = globalThis.dispatch;
+  const state = globalThis.view;
+  send('restart', '', 4, 15, 25);
+  let leftMoved = false, rightMoved = false;
+  for (let i=0; i<750; i++) {
+    send('step');
+    const v=state();
+    leftMoved ||= v[0]!==36;
+    rightMoved ||= v[3]!==396;
+  }
+  if (!leftMoved || !rightMoved) throw Error('Inactive demo player');
+  send('press', 'L');
+  send('restart', '', 0);
+  for (let i=0; i<76; i++) send('step');
+  if (state()[3]!==396 || state()[8] || state()[9]) throw Error('Demo state leaked');
+  for (const [points, fps, expected] of [[5,20,5],[10,30,10],[15,25,15],[16,0,15]]) {
+    send('restart', '', 0, points, fps);
+    let ticks=0;
+    while (!state()[14] && ticks++<5000) send('step');
+    if (!state()[14] || Math.max(state()[8],state()[9])!==expected)
+      throw Error('Wrong winning score at '+fps);
+    console.log('Match', points, fps, ticks, state()[8], state()[9]);
+  }
+}

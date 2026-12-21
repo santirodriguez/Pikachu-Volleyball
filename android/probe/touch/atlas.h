@@ -26,10 +26,10 @@ static bool render_atlas(SDL_Renderer *r, Lab *lab, SDL_Rect viewport) {
                p[9]?SDL_FLIP_HORIZONTAL:SDL_FLIP_NONE);
     }
     JS_FreeValue(lab->ctx,frame);
-    if (lab->mode==2 && lab->v[BY]<105 && !lab->paused) {
+    if (!lab->demo && lab->mode==2 && lab->v[BY]<105 && !lab->paused) {
         box(r,(lab->v[BX]-15)*scale,265*scale,30*scale,5*scale,0x00e5df);
     }
-    if (lab->mode==1) {
+    if (!lab->demo && lab->mode==1) {
         for(int i=0;i<2;i++) box(r,(lab->v[MARK_L+i]-26)*scale,265*scale,
                                   52*scale,6*scale,0xffc455);
     }

@@ -15,7 +15,9 @@ typedef struct {
     int selected, mode, axis[2][2];
     Ownership ownership;
     Cadence cadence;
-    bool diagnostics;
+    bool diagnostics, custom, demo, smooth;
+    int fps, demoTicks;
+    Uint64 clock;
     unsigned binding;
     bool muted, settings, mirror, large, dim, background;
     SDL_Rect safe;
@@ -55,8 +57,23 @@ static int send_input(Lab *lab, const char *op, const char *id, int zone, float 
 
 static int bridge(int op, int value);
 
+static bool read_view(Lab *l);
+
+static bool restart(Lab *l, bool demo) {
+    int config=bridge(15,0);
+    l->smooth=(config & (1<<16))!=0;
+    int fps=config & 255;
+    l->fps=(fps==20 || fps==30)?fps:25;
+    int points=(config>>8)&255;
+    l->demo=demo;
+    l->demoTicks=0;
+    return send_input(l,"restart","",demo?4:l->mode,points,l->fps)>=0 && read_view(l);
+}
+
 static bool reset(Lab *l) {
-    bridge(13,!l->paused && !l->muted);
+    if (l->demo && l->paused && !restart(l,false)) return false;
+    bridge(13,!l->paused && !l->muted && !l->demo);
+    l->clock=0;
     l->selected=0;
     l->cadence.valid=false;
     SDL_zeroa(l->axis);
@@ -112,6 +129,20 @@ static int preferences(Lab *l) {
 
 static bool activate(Lab *l, int item) {
     if (l->background) return true;
+    if (l->custom) {
+        l->selected=item;
+        if (item<6) {
+            bridge(16,item);
+            return true;
+        }
+        l->custom=false;
+        l->selected=6;
+        if (item!=6) return true;
+    } else if (item==6 && !l->diagnostics && !l->settings) {
+        l->custom=true;
+        l->selected=0;
+        return true;
+    }
     if (l->diagnostics) {
         if (item==2) {
             l->diagnostics=false;
@@ -165,7 +196,7 @@ static bool activate(Lab *l, int item) {
     switch (item) {
     case 0:
         if ((!l->started || l->v[WIN]) &&
-            send_input(l,"restart","",l->mode,0,0)<0) return false;
+            !restart(l,false)) return false;
         l->started=true;
         l->paused=false;
         l->selected=0;
@@ -174,11 +205,11 @@ static bool activate(Lab *l, int item) {
         if (l->started && !l->v[WIN]) {
             l->started=false;
             l->selected=0;
-            if (send_input(l,"restart","",l->mode,0,0)<0 || !read_view(l)) return false;
+            if (!restart(l,false)) return false;
         } else {
             l->mode=(l->mode+1)%4;
             l->started=false;
-            if (send_input(l,"restart","",l->mode,0,0)<0 || !read_view(l)) return false;
+            if (!restart(l,false)) return false;
         }
         break;
     case 2:
@@ -201,11 +232,11 @@ static bool command(Lab *l, char key, bool down) {
     if (!key || l->background) return true;
     if (l->paused) {
         if (!down) return true;
-        int count=l->diagnostics?3:l->settings?5:(l->mode==2 && l->started?8:7);
+        int count=l->custom?8:l->diagnostics?3:l->settings?5:(l->mode==2 && l->started?8:7);
         if (key=='U' || key=='L') l->selected=(l->selected+count-1)%count;
         if (key=='D' || key=='R') l->selected=(l->selected+1)%count;
         if (key=='H' || key=='J') return activate(l,l->selected);
-        if (key=='P') return activate(l,l->diagnostics?2:l->settings?4:0);
+        if (key=='P') return activate(l,l->custom?7:l->diagnostics?2:l->settings?4:0);
         return true;
     }
     if (key=='P') {
@@ -281,9 +312,14 @@ static void draw(SDL_Renderer *r, Lab *l) {
                         (wide?a.h:a.h-shelf)/304.f);
     SDL_Rect v={mid-216*scale,a.y+((wide?a.h:a.h-shelf)-304*scale)*.5f,
                 432*scale,304*scale};
+    if (l->demo) {
+        float fit=SDL_min(a.w/432.f,a.h/304.f);
+        v=(SDL_Rect){mid-216*fit,a.y+(a.h-304*fit)/2,432*fit,304*fit};
+    }
     if (v.w < 1 || v.h < 1) return;
     color(r,0x0c172b);
     SDL_RenderClear(r);
+    SDL_SetTextureScaleMode(l->atlas,l->smooth?SDL_SCALEMODE_LINEAR:SDL_SCALEMODE_NEAREST);
     if (!render_atlas(r,l,v)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"Atlas frame failed");
         SDL_Event quit={.type=SDL_EVENT_QUIT};
@@ -303,7 +339,7 @@ static void draw(SDL_Renderer *r, Lab *l) {
         for (int i=0;i<3;i++) areas[i]->x=2*mid-areas[i]->x-areas[i]->w;
     }
     int pads=(l->devices[0]!=NULL)+(l->devices[1]!=NULL);
-    int ui=(pads<<25) | (l->diagnostics<<24) | (l->settings<<20) | ((preferences(l)>>4)<<21) | l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
+    int ui=(l->demo<<28) | (l->custom<<27) | (pads<<25) | (l->diagnostics<<24) | (l->settings<<20) | ((preferences(l)>>4)<<21) | l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
         (l->started<<5) | (l->v[WIN]<<6) | (l->selected<<8) |
         (l->v[LEFT]<<12) | (l->v[RIGHT]<<16);
     if (ui!=l->previousUI) {
@@ -315,7 +351,7 @@ static void draw(SDL_Renderer *r, Lab *l) {
         bridge(3,ui);
         l->previousUI=ui;
     }
-    if(!l->paused){
+    if(!l->paused && !l->demo){
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         draw_controls(r,l);
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_NONE);
@@ -353,7 +389,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
     l->large=pref&32;
     l->dim=pref&64;
     if (send_input(l,l->split?"B":"A","",0,0,0)<0 ||
-        send_input(l,"restart","",l->mode,0,0)<0 || !read_view(l)) return false;
+        !restart(l,false)) return false;
     if (!load_atlas(r,l)) return false;
     l->previousUI=-1;
     bool dirty = true;
@@ -361,16 +397,19 @@ static bool run(SDL_Renderer *r, Lab *l) {
     while (true) {
         Uint64 now = SDL_GetTicks();
         if (!l->paused && now >= next) {
-            record_step(&l->cadence,l->split,now);
+            if (!l->demo) record_step(&l->cadence,l->split,now);
             int effect = send_input(l,"step","",0,0,0);
             if (effect < 0 || !read_view(l)) return false;
             l->direction = send_input(l,"direction","",0,0,0);
-            if (l->v[WIN]) {
+            if (l->v[WIN] || (l->demo && ++l->demoTicks>=30*l->fps)) {
                 l->paused=true;
                 if (!reset(l)) return false;
             }
-            if (effect && !l->muted && !l->paused) bridge(14,effect);
-            next = now + 40;
+            if (effect && !l->demo && !l->muted && !l->paused) bridge(14,effect);
+            // Fractional frame intervals without a backlog after stalls.
+            if (!l->clock || now>next+2) l->clock=now*l->fps;
+            l->clock+=1000;
+            next=l->clock/l->fps;
             dirty = true;
         }
         if (dirty && !l->background) {
@@ -384,20 +423,37 @@ static bool run(SDL_Renderer *r, Lab *l) {
                 if (!SDL_PollEvent(&e)) continue;
             } else if (!SDL_WaitEventTimeout(&e, (Sint32)(next-after))) continue;
         } else if (!SDL_WaitEvent(&e)) return false;
+        if (l->demo && (e.type==SDL_EVENT_FINGER_DOWN || e.type==SDL_EVENT_KEY_DOWN ||
+                e.type==SDL_EVENT_GAMEPAD_BUTTON_DOWN || e.type==SDL_EVENT_USER)) {
+            l->paused=true;
+            if (!reset(l)) return false;
+            dirty=true;
+            continue;
+        }
         switch (e.type) {
         case SDL_EVENT_QUIT:
         case SDL_EVENT_TERMINATING:
             return true;
         case SDL_EVENT_USER:
             if (l->background) break;
+            if (e.user.code==10) {
+                if (l->paused && !l->started && !l->settings && !l->diagnostics && !l->custom) {
+                    if (!restart(l,true)) return false;
+                    l->paused=false;
+                    if (!reset(l)) return false;
+                    next=0;
+                    dirty=true;
+                }
+                break;
+            }
             if (e.user.code>=1 && e.user.code<=8) {
                 if (l->paused && !activate(l,e.user.code-1)) return false;
                 dirty=true;
                 break;
             }
             if (e.user.code==9 && l->paused) break;
-            if (l->settings || l->diagnostics) {
-                if (!activate(l,l->diagnostics?2:4)) return false;
+            if (l->settings || l->diagnostics || l->custom) {
+                if (!activate(l,l->custom?7:l->diagnostics?2:4)) return false;
                 dirty=true;
                 break;
             }

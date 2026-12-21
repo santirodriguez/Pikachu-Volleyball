@@ -16,6 +16,7 @@ public final class ProbeActivity extends SDLActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private RallyPanel panel;
     private CourtAudio court;
+    private GameOptions options;
     private AudioManager audio;
     private AudioFocusRequest focus;
     private ToneGenerator tone;
@@ -25,10 +26,11 @@ public final class ProbeActivity extends SDLActivity {
     private static native void back();
 
     @Override protected void onCreate(Bundle state) {
+        options=new GameOptions(getPreferences(MODE_PRIVATE));
         super.onCreate(state);
         if (getPackageName().startsWith("org.cajapersonal.runtimeprobe.court") && mLayout != null) {
             setVolumeControlStream(AudioManager.STREAM_MUSIC);
-            court = new CourtAudio(this);
+            court = new CourtAudio(this,options);
             panel = new RallyPanel(this);
             mLayout.addView(panel, new android.widget.RelativeLayout.LayoutParams(-1,-1));
         }
@@ -77,6 +79,12 @@ public final class ProbeActivity extends SDLActivity {
 
     // Called on the SDL thread. Keep preferences local and audio on the UI thread.
     public int rallyBridge(int op, int value) {
+        if (op==15) return options.packed();
+        if (op==16) {
+            options.cycle(value);
+            ui.post(() -> { if (panel!=null && !isDestroyed()) panel.refreshOptions(); });
+            return 0;
+        }
         if (op == 0) {
             try {
                 return getPreferences(MODE_PRIVATE).getInt("controls_v1", 0);
