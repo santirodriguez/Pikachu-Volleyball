@@ -19,12 +19,11 @@ class DesktopMatch {
     this.mode = mode;
     this.render = createNativeRenderState('sharp');
     this.core = createGameCore({
-      isPlayer1Computer: mode !== 3,
+      isPlayer1Computer: true,
       isPlayer2Computer: mode === 4,
     });
     this.core.winningScore = [5, 10, 15].includes(points) ? points : 15;
     this.core.normalFPS = [20, 25, 30].includes(fps) ? fps : 25;
-    this.primary = mode === 3 ? 0 : 1;
     this.core.setPracticeMode(mode === 2);
     this.render.applyEffects(this.core.finish().effects);
     this.core.transitionTo(GAME_STATE_IDS.START_OF_NEW_GAME);
@@ -87,7 +86,7 @@ class DesktopMatch {
     this.render.applyEffects(this.core.finish().effects);
   }
 
-  tick(first, second = idle) {
+  tick(first) {
     const core = this.core;
     const { player2, ball } = core.physics;
     const contact = player2.isCollisionWithBallHappened;
@@ -96,7 +95,7 @@ class DesktopMatch {
       const offset = Math.round(62 * Math.sin(this.time * 0.045));
       this.markers = [108 + offset, 324 + offset];
     }
-    this.sources = this.primary === 0 ? [first, second] : [idle, first];
+    this.sources = [idle, first];
     const result = stepWithActionStates(
       core,
       core.gameEnded ? [idle, idle] : this.inputs

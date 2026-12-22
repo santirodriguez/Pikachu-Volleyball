@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .court16 suffix keeps previous
+the same touch argument and apksigner. The .court17 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -84,8 +84,8 @@ press a key or use a gamepad button to leave. Limit the demo to 30
 simulation seconds once per title visit. Backgrounding, focus loss or
 resizing the court also ends the demo. No score is carried over.
 
-Tap a title choice or its localized shortcut to start a right-side solo
-match or open local match setup. Options opens the native mode and settings panel
+Tap the title artwork or Play to start a classic right-side solo match.
+Free practice opens drills directly. Options opens the native mode and settings panel
 with Gold, practice, audio, language, controls and diagnostics. Back from
 this panel returns to the title. The native pause and rematch sheets keep
 the sunset and switch to two columns on wide screens.
@@ -117,7 +117,7 @@ regression fixture.
 - Pause via the upper right control or Back. Back closes touch settings first, then exits from the pause menu.
   Focus loss, rotation and controller removal pause play and clear input.
   A cancelled touch clears the touch pad, action and queued jump without
-  opening the menu or clearing the other player. During play, Android
+  opening the menu or clearing keyboard input. During play, Android
   10+ receives gesture exclusion requests for the lower side edges.
   The OS can still reserve mandatory navigation gestures.
 
@@ -181,14 +181,12 @@ The pause button exposes the score to accessibility services. Gameplay
 on the SDL surface still requires visual tracking and manual timing.
 A TalkBack user session is needed before claiming full accessibility.
 
-## Local controls
+## External controls
 
-Select Two players for local play with the chosen target score. Left uses touch or the second
-connected SDL gamepad. Right uses the first gamepad or keyboard. Connect
-a controller or physical keyboard before starting. The Play button checks
-for the right player’s input device before starting or resuming. There is no CPU fallback in
-this mode. Removal pauses play and clears both players. Reconnection
-fills the first vacant slot without moving the remaining controller.
+Android is single-player and offline. Touch, keyboard and connected
+gamepads control the same right-side player. The mode selector cycles
+through Match, Gold and Practice. An old local selection falls back to
+Match. The silent CPU demonstration remains separate from these modes.
 
 Use the D-pad or left stick, south for jump, west or east for hit and
 Start to pause or resume. Stick activation and release thresholds are

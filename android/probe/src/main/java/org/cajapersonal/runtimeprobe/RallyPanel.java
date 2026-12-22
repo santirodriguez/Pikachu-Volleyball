@@ -19,44 +19,38 @@ final class RallyPanel extends FrameLayout {
     private static final String[] TAGS = {"en", "es-AR", "ca", "ko", "ja", "zh"};
     private static final String[] NAMES = {"English", "Español", "Català", "한국어", "日本語", "中文"};
     private enum Key {
-        PLAY, RESUME, AGAIN, END, MATCH, GOLD, PRACTICE, LOCAL, PAD, JUMP, ON, OFF,
-        PAUSED, WIN, LOSS, LEFT, RIGHT, PAUSE, LANGUAGE, GUIDE, LOCAL_HELP, SCORE
+        PLAY, RESUME, AGAIN, END, MATCH, GOLD, PRACTICE, PAD, JUMP, ON, OFF,
+        PAUSED, WIN, LOSS, PAUSE, LANGUAGE, GUIDE, SCORE
     }
     private static final String[][] COPY = {
-        {"Play", "Resume", "Rematch", "End match", "Match · First to 15", "Gold · Double points", "Free practice", "Two players",
-         "A · Jump with ↑", "B · Jump button", "Sound on", "Sound off", "Paused", "You win", "CPU wins", "Player 1 wins", "Player 2 wins",
-         "Pause", "Language", "You play on the right. Use ⚡ for a power hit.", "Left: touch or second gamepad. Right: first gamepad or keyboard.", "Score"},
-        {"Jugar", "Continuar", "Revancha", "Terminar partida", "Partido · A 15 puntos", "Oro · Puntos dobles", "Práctica libre", "Dos jugadores",
-         "A · Saltá con ↑", "B · Botón de salto", "Sonido activado", "Sonido desactivado", "En pausa", "Ganaste", "Ganó la máquina", "Ganó el jugador 1", "Ganó el jugador 2",
-         "Pausar", "Idioma", "Jugás a la derecha. Usá ⚡ para rematar.", "En el mismo teléfono, uno juega a la izquierda con la pantalla y el otro a la derecha con un mando o teclado físico.", "Marcador"},
-        {"Juga", "Continua", "Revenja", "Acaba la partida", "Partit · A 15 punts", "Or · Punts dobles", "Pràctica lliure", "Dos jugadors",
-         "A · Salta amb ↑", "B · Botó de salt", "So activat", "So desactivat", "En pausa", "Has guanyat", "Ha guanyat la màquina", "Ha guanyat el jugador 1", "Ha guanyat el jugador 2",
-         "Pausa", "Idioma", "Jugues a la dreta. Fes servir ⚡ per rematar.", "Esquerra: pantalla o segon comandament. Dreta: primer comandament o teclat.", "Marcador"},
-        {"시작", "계속하기", "다시 하기", "경기 종료", "경기 · 15점 선취", "골드 · 점수 2배", "자유 연습", "2인 대전",
-         "A · ↑로 점프", "B · 점프 버튼", "소리 켜짐", "소리 꺼짐", "일시 정지", "승리!", "컴퓨터 승리", "플레이어 1 승리", "플레이어 2 승리",
-         "일시 정지", "언어", "오른쪽이 내 캐릭터입니다. ⚡로 강타하세요.", "왼쪽: 터치 또는 두 번째 패드. 오른쪽: 첫 번째 패드 또는 키보드.", "점수"},
-        {"プレイ", "再開", "再戦", "試合終了", "試合・15点先取", "ゴールド・得点2倍", "自由練習", "2人対戦",
-         "A・↑でジャンプ", "B・ジャンプボタン", "サウンドオン", "サウンドオフ", "一時停止", "あなたの勝ち", "CPUの勝ち", "プレイヤー1の勝ち", "プレイヤー2の勝ち",
-         "一時停止", "言語", "右側があなたです。⚡で強打します。", "左はタッチか2台目のパッド、右は1台目のパッドかキーボードを使います。", "スコア"},
-        {"开始", "继续", "再来一局", "结束比赛", "比赛 · 先得15分", "黄金模式 · 双倍得分", "自由练习", "双人对战",
-         "A · 按↑跳跃", "B · 跳跃按钮", "声音已开启", "声音已关闭", "已暂停", "你赢了", "电脑获胜", "玩家1获胜", "玩家2获胜",
-         "暂停", "语言", "你在右侧。按⚡扣球。", "左侧使用触屏或第二个手柄，右侧使用第一个手柄或键盘。", "比分"}
+        {"Play", "Resume", "Rematch", "End match", "Match · First to 15", "Gold · Double points", "Free practice",
+         "A · Jump with ↑", "B · Jump button", "Sound on", "Sound off", "Paused", "You win", "CPU wins",
+         "Pause", "Language", "You play on the right. Use ⚡ for a power hit.", "Score"},
+        {"Jugar", "Continuar", "Revancha", "Terminar partida", "Partido · A 15 puntos", "Oro · Puntos dobles", "Práctica libre",
+         "A · Saltá con ↑", "B · Botón de salto", "Sonido activado", "Sonido desactivado", "En pausa", "Ganaste", "Ganó la máquina",
+         "Pausar", "Idioma", "Jugás a la derecha. Usá ⚡ para rematar.", "Marcador"},
+        {"Juga", "Continua", "Revenja", "Acaba la partida", "Partit · A 15 punts", "Or · Punts dobles", "Pràctica lliure",
+         "A · Salta amb ↑", "B · Botó de salt", "So activat", "So desactivat", "En pausa", "Has guanyat", "Ha guanyat la màquina",
+         "Pausa", "Idioma", "Jugues a la dreta. Fes servir ⚡ per rematar.", "Marcador"},
+        {"시작", "계속하기", "다시 하기", "경기 종료", "경기 · 15점 선취", "골드 · 점수 2배", "자유 연습",
+         "A · ↑로 점프", "B · 점프 버튼", "소리 켜짐", "소리 꺼짐", "일시 정지", "승리!", "컴퓨터 승리",
+         "일시 정지", "언어", "오른쪽이 내 캐릭터입니다. ⚡로 강타하세요.", "점수"},
+        {"プレイ", "再開", "再戦", "試合終了", "試合・15点先取", "ゴールド・得点2倍", "自由練習",
+         "A・↑でジャンプ", "B・ジャンプボタン", "サウンドオン", "サウンドオフ", "一時停止", "あなたの勝ち", "CPUの勝ち",
+         "一時停止", "言語", "右側があなたです。⚡で強打します。", "スコア"},
+        {"开始", "继续", "再来一局", "结束比赛", "比赛 · 先得15分", "黄金模式 · 双倍得分", "自由练习",
+         "A · 按↑跳跃", "B · 跳跃按钮", "声音已开启", "声音已关闭", "已暂停", "你赢了", "电脑获胜",
+         "暂停", "语言", "你在右侧。按⚡扣球。", "比分"}
     };
 
     private static final String[][] PAD_OPTIONS = {
-        {"Sensitivity","Balanced","High","Low","Connect a gamepad or physical keyboard for the right player."},
-        {"Sensibilidad","Media","Alta","Baja","Conectá un mando o teclado físico para el jugador de la derecha."},
-        {"Sensibilitat","Mitjana","Alta","Baixa","Connecta un comandament o teclat físic per al jugador de la dreta."},
-        {"감도","보통","높음","낮음","오른쪽 플레이어용 게임패드나 물리 키보드를 연결하세요."},
-        {"感度","標準","高い","低い","右側のプレイヤー用にゲームパッドか外付けキーボードを接続してください。"},
-        {"灵敏度","中","高","低","请为右侧玩家连接手柄或实体键盘。"}
+        {"Sensitivity","Balanced","High","Low"},
+        {"Sensibilidad","Media","Alta","Baja"},
+        {"Sensibilitat","Mitjana","Alta","Baixa"},
+        {"감도","보통","높음","낮음"},
+        {"感度","標準","高い","低い"},
+        {"灵敏度","中","高","低"}
     };
-
-    void needController() {
-        launching=false;
-        android.widget.Toast.makeText(getContext(),PAD_OPTIONS[language][4],
-                android.widget.Toast.LENGTH_LONG).show();
-    }
 
     // Heading, pad side, scale, opacity, reset and return.
     private static final String[][] CONTROLS = {
@@ -101,12 +95,12 @@ final class RallyPanel extends FrameLayout {
     }
 
     private static final String[][] HOME = {
-        {"1 Player","2 Players","Options","Tap to skip"},
-        {"1 jugador","2 jugadores","Opciones","Tocá para saltar"},
-        {"1 jugador","2 jugadors","Opcions","Toca per saltar"},
-        {"1인 대전","2인 대전","설정","탭하여 건너뛰기"},
-        {"1人プレイ","2人プレイ","設定","タップでスキップ"},
-        {"单人","双人","设置","轻触跳过"}
+        {"Options","Tap to skip"},
+        {"Opciones","Tocá para saltar"},
+        {"Opcions","Toca per saltar"},
+        {"설정","탭하여 건너뛰기"},
+        {"設定","タップでスキップ"},
+        {"设置","轻触跳过"}
     };
     private static final int GAME_SETTINGS=1<<27, DEMO=1<<28;
     private final GameOptions gameOptions;
@@ -165,20 +159,17 @@ final class RallyPanel extends FrameLayout {
 
     private void openChoice(int mode) {
         if (state<0 || launching || home.getVisibility()!=VISIBLE) return;
-        if (mode<0 || mode==3) {
+        if (mode<0) {
             cue(false);
             options=true;
-            if (mode==3) choose(10);
             update(state);
             sheet.scrollTo(0,0);
             return;
         }
         launching=true;
         cue(true);
-        // The solo shortcut always launches classic mode.
-        int changes=(mode-((state>>2)&3)+4)%4;
-        for (int i=0;i<changes;i++) choose(1);
-        choose(0);
+        // Start the requested mode in one SDL event, regardless of saved mode.
+        choose(mode==2 ? 11 : 10);
     }
 
     void resetLaunch() {
@@ -333,7 +324,7 @@ final class RallyPanel extends FrameLayout {
             home.addView(skip);
             home.addView(choices,new LinearLayout.LayoutParams(-1,-2));
             for (int i=0;i<3;i++) {
-                int mode=i==0?0:i==1?3:-1;
+                int mode=i==0?0:i==1?2:-1;
                 Button b=shortcuts[i]=new Button(c);
                 b.setAllCaps(false);
                 b.setTextSize(15);
@@ -435,8 +426,10 @@ final class RallyPanel extends FrameLayout {
         home.setVisibility(showHome?VISIBLE:GONE);
         resetDemoTimer();
         if (showHome) {
-            skip.setText(HOME[language][3]);
-            for (int i=0;i<3;i++) shortcuts[i].setText(HOME[language][i]);
+            skip.setText(HOME[language][1]);
+            shortcuts[0].setText(word(Key.PLAY));
+            shortcuts[1].setText(word(Key.PRACTICE));
+            shortcuts[2].setText(HOME[language][0]);
         }
         sheet.setVisibility(paused && !showHome?VISIBLE:GONE);
         pause.setVisibility(paused || demo?GONE:VISIBLE);
@@ -446,11 +439,11 @@ final class RallyPanel extends FrameLayout {
         title.setTextLocale(locale);
         hint.setTextLocale(locale);
         String header="Pikachu Volleyball";
-        if(winner!=0) header=word(mode==3?(winner==1?Key.LEFT:Key.RIGHT):(winner==2?Key.WIN:Key.LOSS));
+        if(winner!=0) header=word(winner==2?Key.WIN:Key.LOSS);
         else if(started) header=word(Key.PAUSED);
         title.setText(header+(started && mode!=2?"   "+score:""));
         boolean active=started && winner==0;
-        Key[] modes={Key.MATCH,Key.GOLD,Key.PRACTICE,Key.LOCAL};
+        Key[] modes={Key.MATCH,Key.GOLD,Key.PRACTICE};
         String[] controls=CONTROLS[language];
         String[] check=CHECK[language];
         String[] labels= new String[]{word(winner!=0?Key.AGAIN:started?Key.RESUME:Key.PLAY),
@@ -489,7 +482,7 @@ final class RallyPanel extends FrameLayout {
             paint(b,i==selected?0xfff7dc52:0xff143b57,i==selected);
         }
         hint.setVisibility(settings?GONE:VISIBLE);
-        String help=mode==2?drill[4]:word(mode==3?Key.LOCAL_HELP:Key.GUIDE);
+        String help=mode==2?drill[4]:word(Key.GUIDE);
         if (practicing) {
             help=drill[1]+" "+stats[0]+"  ·  "+drill[2]+" "+stats[1]+"  ·  "+drill[3]+" "+stats[2];
         }

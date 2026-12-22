@@ -76,8 +76,8 @@ final class ClassicTitle extends View {
         if (scale <= 0) return true;
         float x = (tapX-getWidth()/2f)/scale+216;
         float y = (tapY-getHeight()/2f)/scale+152;
-        if (x >= 130 && x <= 302 && y >= 168 && y < 249)
-            start.accept(y < 210 ? 0 : 3);
+        if (x >= 130 && x <= 302 && y >= 172 && y < 236)
+            start.accept(0);
         return true;
     }
 

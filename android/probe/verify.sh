@@ -6,7 +6,7 @@ tools="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
 package=org.cajapersonal.runtimeprobe
-if [[ ${2:-} == touch ]]; then package+=.court16; fi
+if [[ ${2:-} == touch ]]; then package+=.court17; fi
 grep -Fq "package: name='$package'" <<< "$badging"
 grep -Fxq "sdkVersion:'26'" <<< "$badging"
 grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
@@ -18,6 +18,7 @@ python3 - "$apk" "$package" <<'PY'
 from struct import unpack_from
 import sys
 import zipfile
+import json
 
 with zipfile.ZipFile(sys.argv[1]) as package:
     files = package.namelist()
@@ -25,13 +26,20 @@ with zipfile.ZipFile(sys.argv[1]) as package:
     libraries = {f'lib/{abi}/lib{name}.so': machine
                  for abi, machine in machines.items() for name in ('main', 'SDL3')}
     assets = {'assets/pulse.js', 'assets/QuickJS.txt', 'assets/SDL.txt'}
-    if sys.argv[2].endswith('.court16'):
+    if sys.argv[2].endswith('.court17'):
         assets.add('assets/touch.js')
         assets.add('assets/opening.bin')
         opening = package.read('assets/opening.bin')
         fps, count = unpack_from('>HH', opening)
         if fps != 25 or count != 246:
             sys.exit('Unexpected title timing')
+        with open('../../src/resources/assets/images/sprite_sheet.json') as source:
+            atlas = json.load(source)['frames']
+        def rect(name):
+            sprite = atlas['messages/ja/' + name + '.png']['frame']
+            return tuple(sprite[k] for k in ('x','y','w','h'))
+        solo, local = rect('with_computer'), rect('with_friend')
+        solo_count = 0
         offset = 4
         for frame in range(count):
             draws, = unpack_from('>H', opening, offset)
@@ -41,7 +49,13 @@ with zipfile.ZipFile(sys.argv[1]) as package:
                 if (min(x, y, w, h, dw, dh, alpha) < 0 or x+w > 476 or y+h > 885
                         or alpha > 255 or tile not in (0, 1)):
                     sys.exit(f'Invalid opening sprite on frame {frame}')
+                if (x,y,w,h) == local:
+                    sys.exit('Local multiplayer appeared in Android title')
+                if frame == count-1 and (x,y,w,h) == solo:
+                    solo_count += 1
                 offset += 20
+        if solo_count != 1:
+            sys.exit('Expected one solo choice in the final title frame')
         if offset != len(opening):
             sys.exit('Unexpected trailing title data')
         assets.add('assets/sprite_sheet.png')

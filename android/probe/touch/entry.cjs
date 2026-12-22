@@ -104,7 +104,7 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       break;
     case 'cancelTouch':
       touch.reset();
-      if (desktop) game.jump[game.primary] = {};
+      if (desktop) game.jump[1] = {};
       direction = 4;
       break;
     case 'start':
@@ -116,7 +116,7 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       touch.end(id);
       break;
     case 'restart':
-      mode = zone || 0;
+      mode = desktop && zone === 3 ? 0 : zone || 0;
       game = desktop
         ? new DesktopMatch(mode, x, y)
         : mode === 1
@@ -133,7 +133,8 @@ globalThis.dispatch = (op, id, zone, x, y) => {
     case 'direction':
       return direction | (desktop && touch.state.isActionDown('powerHit') ? 16 : 0);
     case 'step': {
-      if (desktop || mode !== 1)
+      if (desktop) return game.tick(combined);
+      if (mode !== 1)
         return game.tick(combined, mode === 3 ? second : undefined);
       const frame = createFrameInputFromActionSnapshot(
         combined.createSnapshot(true)

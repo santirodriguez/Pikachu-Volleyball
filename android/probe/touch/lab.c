@@ -198,10 +198,6 @@ static bool activate(Lab *l, int item) {
     l->selected = item;
     switch (item) {
     case 0:
-        if (l->mode==3 && !l->devices[0] && !bridge(17,0)) {
-            bridge(18,0);
-            return true;
-        }
         if ((!l->started || l->v[WIN]) &&
             !restart(l,false)) return false;
         l->started=true;
@@ -214,7 +210,7 @@ static bool activate(Lab *l, int item) {
             l->selected=0;
             if (!restart(l,false)) return false;
         } else {
-            l->mode=(l->mode+1)%4;
+            l->mode=(l->mode+1)%3;
             l->started=false;
             if (!restart(l,false)) return false;
         }
@@ -252,9 +248,8 @@ static bool command(Lab *l, char key, bool down) {
         return reset(l);
     }
     const char code[2]={key,0};
-    bool right = l->mode==3 && l->source!=1;
-    if (!transition(&l->ownership,right,key,l->binding,down)) return true;
-    return send_input(l,right?(down?"press2":"release2"):(down?"press":"release"),code,0,0,0)>=0;
+    if (!transition(&l->ownership,0,key,l->binding,down)) return true;
+    return send_input(l,down?"press":"release",code,0,0,0)>=0;
 }
 
 static char keyboard(SDL_Keycode k) {
@@ -393,6 +388,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
     l->split=pref&1;
     l->muted=pref&2;
     l->mode=(pref>>2)&3;
+    if (l->mode==3) l->mode=0; // Retired local mode from older preferences.
     l->mirror=pref&16;
     l->large=pref&32;
     l->dim=pref&64;
@@ -444,11 +440,11 @@ static bool run(SDL_Renderer *r, Lab *l) {
             return true;
         case SDL_EVENT_USER:
             if (l->background) break;
-            if (e.user.code==11) {
+            if (e.user.code==11 || e.user.code==12) {
                 if (l->paused && !l->started && !l->custom && !l->settings && !l->diagnostics) {
-                    l->mode=3;
-                    l->selected=0;
-                    if (!restart(l,false)) return false;
+                    l->mode=e.user.code==12?2:0;
+                    if (!activate(l,0)) return false;
+                    bridge(1,preferences(l));
                     dirty=true;
                 }
                 break;

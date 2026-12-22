@@ -14,6 +14,9 @@ for (let i = 0; i < intro + 81; i++) {
   const data = [];
   let tiled = false;
   for (const c of commands) {
+    // Android has a single opponent choice. Center it between the title and credits.
+    if (c.texture === WITH_FRIEND) continue;
+    if (c.texture === WITH_COMPUTER) c.y += 12;
     const tile = c.texture === SITTING_PIKACHU;
     if (tile && tiled) continue;
     tiled ||= tile;
@@ -22,8 +25,7 @@ for (let i = 0; i < intro + 81; i++) {
     data.push(c.sx, c.sy, c.sw, c.sh, Math.round(c.x-c.anchorX*c.width),
       Math.round(c.y-c.anchorY*c.height), c.width, c.height, Math.round(255*c.alpha), +tile);
   }
-  if (i === intro + 80 && ![WITH_COMPUTER, WITH_FRIEND].every(
-    texture => commands.some(c => c.texture === texture))) throw Error('Missing menu choices');
+  if (i === intro + 80 && !commands.some(c => c.texture === WITH_COMPUTER)) throw Error('Missing solo title');
   frames.push(data.length / 10, ...data);
 }
 const words = [core.normalFPS, intro + 81, ...frames];
