@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # Inspect the actual package. Check both ZIP offsets and ELF load segments.
 set -euo pipefail
-apk=${1:?pass the probe APK}
+apk=$(realpath "${1:?pass the probe APK}")
+cd "$(dirname "$0")"
 tools="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
 package=org.cajapersonal.runtimeprobe
-if [[ ${2:-} == touch ]]; then package+=.court17; fi
-grep -Fq "package: name='$package'" <<< "$badging"
+version=0.1-probe
+if [[ ${2:-} == touch ]]; then
+    package+=.court17
+    version=3.1.0-preview7
+fi
+grep -Fq "package: name='$package' versionCode='1' versionName='$version'" <<< "$badging"
 grep -Fxq "sdkVersion:'26'" <<< "$badging"
 grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
 if grep -q '^uses-permission' <<< "$badging"; then
@@ -16,17 +21,27 @@ if grep -q '^uses-permission' <<< "$badging"; then
 fi
 python3 - "$apk" "$package" <<'PY'
 from struct import unpack_from
+from pathlib import Path
 import sys
 import zipfile
 import json
 
 with zipfile.ZipFile(sys.argv[1]) as package:
     files = package.namelist()
+    if len(files) != len(set(files)):
+        sys.exit('Duplicate APK entry')
+    if 'classes.dex' not in files or not package.read('classes.dex').startswith(b'dex\n'):
+        sys.exit('Missing or invalid classes.dex')
     machines = {'arm64-v8a': 183, 'x86_64': 62}
     libraries = {f'lib/{abi}/lib{name}.so': machine
                  for abi, machine in machines.items() for name in ('main', 'SDL3')}
     assets = {'assets/pulse.js', 'assets/QuickJS.txt', 'assets/SDL.txt'}
+    sources = [Path('src/main/assets/pulse.js'), Path('.deps/licenses/QuickJS.txt'),
+               Path('.deps/licenses/SDL.txt')]
     if sys.argv[2].endswith('.court17'):
+        sources.extend([Path('build/desktopAssets/touch.js'),
+                        Path('build/desktopAssets/opening.bin'),
+                        Path('../../src/resources/assets/images/sprite_sheet.png')])
         assets.add('assets/touch.js')
         assets.add('assets/opening.bin')
         opening = package.read('assets/opening.bin')
@@ -70,6 +85,11 @@ with zipfile.ZipFile(sys.argv[1]) as package:
                         sys.exit(f'Audio mismatch: {path}')
     if set(f for f in files if f.startswith(('lib/', 'assets/'))) != libraries.keys() | assets:
         sys.exit('Unexpected library or asset inventory')
+    for source in sources:
+        if not source.is_file():
+            sys.exit(f'Missing reference file: {source}. Prepare dependencies and rebuild first.')
+        if package.read('assets/' + source.name) != source.read_bytes():
+            sys.exit(f'Packaged asset differs from reference: {source.name}')
     for path, machine in libraries.items():
         data = package.read(path)
         if data[:6] != b'\x7fELF\x02\x01' or unpack_from('<H', data, 18)[0] != machine:

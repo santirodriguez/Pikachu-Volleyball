@@ -64,6 +64,13 @@ gradle -PtouchLab assembleDebug
 bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
+For a previously built preview, run `bash prepare.sh` and
+`node touch/bundle.cjs --desktop` from this directory after installing
+the locked npm dependencies at the repository root. The verifier compares
+the packaged scripts, opening, sprite sheet, sounds and license files
+byte for byte against these references. It also checks the preview identity,
+DEX header and uniqueness of ZIP entries. This does not verify the signer.
+
 Sign only with a disposable test key and verify the signed APK with
 the same touch argument and apksigner. The .court17 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
