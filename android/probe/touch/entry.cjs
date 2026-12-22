@@ -55,6 +55,7 @@ const combined = {
   },
 };
 globalThis.view = () => game.view();
+let sensitivity = 0;
 let touch = new TouchActions();
 const zones = ['outside', 'pad', 'hit', 'jump'];
 
@@ -63,7 +64,11 @@ globalThis.dispatch = (op, id, zone, x, y) => {
   switch (op) {
     case 'A':
     case 'B':
-      touch = new TouchActions(op);
+      touch = new TouchActions(op, sensitivity);
+      break;
+    case 'sensitivity':
+      sensitivity = zone;
+      touch = new TouchActions(touch.layout, sensitivity);
       break;
     case 'press2':
       if ((id === 'J' || id === 'U') && !other.isActionDown('moveUp'))

@@ -119,3 +119,24 @@
     console.log('Match', points, fps, ticks, state()[8], state()[9]);
   }
 }
+
+// Use the same normalized half-radius slides on Node and QuickJS.
+{
+  const send = globalThis.dispatch;
+  send('A');
+  for (const profile of [0, 1, 2]) {
+    send('sensitivity', '', profile);
+    send('restart', '', 0);
+    send('start', 'pad', 1, 0, 0);
+    for (const [x,y] of [[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]]) {
+      const distance=x && y ? 0.35 : 0.5;
+      send('move', 'pad', 1, x*distance, y*distance);
+      if (send('sample') !== 4+x+3*y) throw Error('Missed pad sector');
+    }
+    send('cancelTouch');
+    if (send('sample') !== 4) throw Error('Pad remained active');
+    send('start', 'small', 1, 0.18, -0.18);
+    if (send('sample') !== (profile===1?2:4)) throw Error('Incorrect sensitivity');
+    send('end', 'small');
+  }
+}

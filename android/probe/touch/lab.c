@@ -16,7 +16,7 @@ typedef struct {
     Ownership ownership;
     Cadence cadence;
     bool diagnostics, custom, demo, smooth;
-    int fps, demoTicks;
+    int fps, demoTicks, sensitivity;
     Uint64 clock;
     unsigned binding;
     bool muted, settings, mirror, large, dim, background;
@@ -124,7 +124,7 @@ static int bridge(int op, int value) {
 
 static int preferences(Lab *l) {
     return (l->mode<<2) | (l->muted<<1) | l->split |
-        (l->mirror<<4) | (l->large<<5) | (l->dim<<6);
+        (l->mirror<<4) | (l->large<<5) | (l->dim<<6) | (l->sensitivity<<7);
 }
 
 static bool activate(Lab *l, int item) {
@@ -165,9 +165,12 @@ static bool activate(Lab *l, int item) {
         case 0: l->mirror=!l->mirror; break;
         case 1: l->large=!l->large; break;
         case 2: l->dim=!l->dim; break;
-        case 3: l->mirror=l->large=l->dim=false; break;
+        case 3: l->sensitivity=(l->sensitivity+1)%3; break;
+        case 4: l->mirror=l->large=l->dim=false; l->sensitivity=0; break;
         default: l->settings=false; l->selected=5; break;
         }
+        if ((item==3 || item==4) && send_input(l,"sensitivity","",l->sensitivity,0,0)<0)
+            return false;
         bridge(1,preferences(l));
         return true;
     }
@@ -195,6 +198,10 @@ static bool activate(Lab *l, int item) {
     l->selected = item;
     switch (item) {
     case 0:
+        if (l->mode==3 && !l->devices[0] && !bridge(17,0)) {
+            bridge(18,0);
+            return true;
+        }
         if ((!l->started || l->v[WIN]) &&
             !restart(l,false)) return false;
         l->started=true;
@@ -232,11 +239,11 @@ static bool command(Lab *l, char key, bool down) {
     if (!key || l->background) return true;
     if (l->paused) {
         if (!down) return true;
-        int count=l->custom?8:l->diagnostics?3:l->settings?5:(l->mode==2 && l->started?8:7);
+        int count=l->custom?8:l->diagnostics?3:l->settings?6:(l->mode==2 && l->started?8:7);
         if (key=='U' || key=='L') l->selected=(l->selected+count-1)%count;
         if (key=='D' || key=='R') l->selected=(l->selected+1)%count;
         if (key=='H' || key=='J') return activate(l,l->selected);
-        if (key=='P') return activate(l,l->custom?7:l->diagnostics?2:l->settings?4:0);
+        if (key=='P') return activate(l,l->custom?7:l->diagnostics?2:l->settings?5:0);
         return true;
     }
     if (key=='P') {
@@ -338,7 +345,7 @@ static void draw(SDL_Renderer *r, Lab *l) {
         for (int i=0;i<3;i++) areas[i]->x=2*mid-areas[i]->x-areas[i]->w;
     }
     int pads=(l->devices[0]!=NULL)+(l->devices[1]!=NULL);
-    int ui=(l->demo<<28) | (l->custom<<27) | (pads<<25) | (l->diagnostics<<24) | (l->settings<<20) | ((preferences(l)>>4)<<21) | l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
+    int ui=(l->demo<<28) | (l->custom<<27) | (pads<<25) | (l->diagnostics<<24) | (l->settings<<20) | (((preferences(l)>>4)&7)<<21) | (l->sensitivity<<29) | l->split | (l->muted<<1) | (l->mode<<2) | (l->paused<<4) |
         (l->started<<5) | (l->v[WIN]<<6) | (l->selected<<8) |
         (l->v[LEFT]<<12) | (l->v[RIGHT]<<16);
     if (ui!=l->previousUI) {
@@ -380,7 +387,9 @@ static bool contact(SDL_Renderer *r, Lab *l, SDL_TouchFingerEvent f) {
 static bool run(SDL_Renderer *r, Lab *l) {
     if (!SDL_GetRenderSafeArea(r, &l->safe) || !reset(l) || !read_view(l)) return false;
     int pref=bridge(0,0);
-    if (pref<0 || pref>127) pref=0;
+    if (pref<0 || pref>383) pref=0;
+    l->sensitivity=pref>>7;
+    if (send_input(l,"sensitivity","",l->sensitivity,0,0)<0) return false;
     l->split=pref&1;
     l->muted=pref&2;
     l->mode=(pref>>2)&3;
@@ -435,6 +444,15 @@ static bool run(SDL_Renderer *r, Lab *l) {
             return true;
         case SDL_EVENT_USER:
             if (l->background) break;
+            if (e.user.code==11) {
+                if (l->paused && !l->started && !l->custom && !l->settings && !l->diagnostics) {
+                    l->mode=3;
+                    l->selected=0;
+                    if (!restart(l,false)) return false;
+                    dirty=true;
+                }
+                break;
+            }
             if (e.user.code==10) {
                 if (l->paused && !l->started && !l->settings && !l->diagnostics && !l->custom) {
                     if (!restart(l,true)) return false;
@@ -452,7 +470,7 @@ static bool run(SDL_Renderer *r, Lab *l) {
             }
             if (e.user.code==9 && l->paused) break;
             if (l->settings || l->diagnostics || l->custom) {
-                if (!activate(l,l->custom?7:l->diagnostics?2:4)) return false;
+                if (!activate(l,l->custom?7:l->diagnostics?2:5)) return false;
                 dirty=true;
                 break;
             }

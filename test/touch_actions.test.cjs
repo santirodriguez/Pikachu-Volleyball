@@ -106,3 +106,65 @@ for (const fps of [20, 25, 30]) {
     }
   );
 }
+
+test('all four diagonals respond at half travel and survive a slide beyond the rim', () => {
+  for (const x of [-1, 1]) {
+    for (const y of [-1, 1]) {
+      const t = new TouchActions();
+      t.start(1, 'pad', x * 0.35, y * 0.35);
+      assert.deepEqual(sample(t), [x, y, 0]);
+      t.move(1, null, 2 * x, 2 * y);
+      assert.deepEqual(sample(t), [x, y, 0]);
+      t.move(1, null, 2 * x, 0.45 * y);
+      assert.deepEqual(sample(t), [x, 0, 0]);
+      t.end(1);
+      assert.deepEqual(sample(t), [0, 0, 0]);
+    }
+  }
+});
+
+test('a circular slide crosses eight sectors without losing contact', () => {
+  for (const profile of [0, 1, 2]) {
+    const t = new TouchActions('A', profile);
+    t.start(1, 'pad');
+    for (const [x, y] of [
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [-1, -1],
+      [0, -1],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ]) {
+      t.move(1, 'pad', x * 0.41, y * 0.41);
+      assert.deepEqual(sample(t), [x, y, 0]);
+    }
+  }
+});
+
+test('sensitivity affects short travel without losing center stability', () => {
+  for (const profile of [0, 1, 2]) {
+    const t = new TouchActions('A', profile);
+    t.start('pad', 'pad', 0.18, 0.18);
+    assert.deepEqual(sample(t), profile === 1 ? [1, 1, 0] : [0, 0, 0]);
+    t.move('pad', 'pad', 0.24, 0.24);
+    assert.deepEqual(sample(t), profile === 2 ? [0, 0, 0] : [1, 1, 0]);
+    t.move('pad', 'pad', 0.06, 0.06);
+    assert.deepEqual(sample(t), [0, 0, 0]);
+  }
+});
+
+test('a short diagonal jump keeps its direction for exactly one accepted frame', () => {
+  for (const x of [-1, 1]) {
+    const t = new TouchActions();
+    t.start(1, 'pad', x * 0.33, -0.33);
+    t.end(1);
+    assert.deepEqual(sample(t), [x, -1, 0]);
+    assert.deepEqual(sample(t), [0, 0, 0]);
+    t.start(1, 'pad', x * 0.33, -0.33);
+    t.reset();
+    assert.deepEqual(sample(t), [0, 0, 0]);
+  }
+});

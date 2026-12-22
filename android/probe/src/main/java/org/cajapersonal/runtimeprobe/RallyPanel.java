@@ -28,7 +28,7 @@ final class RallyPanel extends FrameLayout {
          "Pause", "Language", "You play on the right. Use ⚡ for a power hit.", "Left: touch or second gamepad. Right: first gamepad or keyboard.", "Score"},
         {"Jugar", "Continuar", "Revancha", "Terminar partida", "Partido · A 15 puntos", "Oro · Puntos dobles", "Práctica libre", "Dos jugadores",
          "A · Saltá con ↑", "B · Botón de salto", "Sonido activado", "Sonido desactivado", "En pausa", "Ganaste", "Ganó la máquina", "Ganó el jugador 1", "Ganó el jugador 2",
-         "Pausar", "Idioma", "Jugás a la derecha. Usá ⚡ para rematar.", "Izquierda: pantalla o segundo mando. Derecha: primer mando o teclado.", "Marcador"},
+         "Pausar", "Idioma", "Jugás a la derecha. Usá ⚡ para rematar.", "En el mismo teléfono, uno juega a la izquierda con la pantalla y el otro a la derecha con un mando o teclado físico.", "Marcador"},
         {"Juga", "Continua", "Revenja", "Acaba la partida", "Partit · A 15 punts", "Or · Punts dobles", "Pràctica lliure", "Dos jugadors",
          "A · Salta amb ↑", "B · Botó de salt", "So activat", "So desactivat", "En pausa", "Has guanyat", "Ha guanyat la màquina", "Ha guanyat el jugador 1", "Ha guanyat el jugador 2",
          "Pausa", "Idioma", "Jugues a la dreta. Fes servir ⚡ per rematar.", "Esquerra: pantalla o segon comandament. Dreta: primer comandament o teclat.", "Marcador"},
@@ -42,6 +42,21 @@ final class RallyPanel extends FrameLayout {
          "A · 按↑跳跃", "B · 跳跃按钮", "声音已开启", "声音已关闭", "已暂停", "你赢了", "电脑获胜", "玩家1获胜", "玩家2获胜",
          "暂停", "语言", "你在右侧。按⚡扣球。", "左侧使用触屏或第二个手柄，右侧使用第一个手柄或键盘。", "比分"}
     };
+
+    private static final String[][] PAD_OPTIONS = {
+        {"Sensitivity","Balanced","High","Low","Connect a gamepad or physical keyboard for the right player."},
+        {"Sensibilidad","Media","Alta","Baja","Conectá un mando o teclado físico para el jugador de la derecha."},
+        {"Sensibilitat","Mitjana","Alta","Baixa","Connecta un comandament o teclat físic per al jugador de la dreta."},
+        {"감도","보통","높음","낮음","오른쪽 플레이어용 게임패드나 물리 키보드를 연결하세요."},
+        {"感度","標準","高い","低い","右側のプレイヤー用にゲームパッドか外付けキーボードを接続してください。"},
+        {"灵敏度","中","高","低","请为右侧玩家连接手柄或实体键盘。"}
+    };
+
+    void needController() {
+        launching=false;
+        android.widget.Toast.makeText(getContext(),PAD_OPTIONS[language][4],
+                android.widget.Toast.LENGTH_LONG).show();
+    }
 
     // Heading, pad side, scale, opacity, reset and return.
     private static final String[][] CONTROLS = {
@@ -150,16 +165,17 @@ final class RallyPanel extends FrameLayout {
 
     private void openChoice(int mode) {
         if (state<0 || launching || home.getVisibility()!=VISIBLE) return;
-        if (mode<0) {
+        if (mode<0 || mode==3) {
             cue(false);
             options=true;
+            if (mode==3) choose(10);
             update(state);
             sheet.scrollTo(0,0);
             return;
         }
         launching=true;
         cue(true);
-        // SDL processes these row activations in order, using the same saved mode as Options.
+        // The solo shortcut always launches classic mode.
         int changes=(mode-((state>>2)&3)+4)%4;
         for (int i=0;i<changes;i++) choose(1);
         choose(0);
@@ -457,9 +473,11 @@ final class RallyPanel extends FrameLayout {
         }
         if (settings) {
             title.setText(controls[0]);
+            String[] pad=PAD_OPTIONS[language];
             labels=new String[]{controls[(flags&(1<<21))!=0?2:1],
                 controls[(flags&(1<<22))!=0?4:3],
-                controls[5]+" · "+((flags&(1<<23))!=0?"70%":"100%"),controls[6],controls[7]};
+                controls[5]+" · "+((flags&(1<<23))!=0?"70%":"100%"),
+                pad[0]+" · "+pad[1+((flags>>29)&3)],controls[6],controls[7]};
         }
         for(int i=0;i<rows.length;i++){
             Button b=rows[i];

@@ -6,7 +6,7 @@ tools="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
 package=org.cajapersonal.runtimeprobe
-if [[ ${2:-} == touch ]]; then package+=.court15; fi
+if [[ ${2:-} == touch ]]; then package+=.court16; fi
 grep -Fq "package: name='$package'" <<< "$badging"
 grep -Fxq "sdkVersion:'26'" <<< "$badging"
 grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
@@ -25,7 +25,7 @@ with zipfile.ZipFile(sys.argv[1]) as package:
     libraries = {f'lib/{abi}/lib{name}.so': machine
                  for abi, machine in machines.items() for name in ('main', 'SDL3')}
     assets = {'assets/pulse.js', 'assets/QuickJS.txt', 'assets/SDL.txt'}
-    if sys.argv[2].endswith('.court15'):
+    if sys.argv[2].endswith('.court16'):
         assets.add('assets/touch.js')
         assets.add('assets/opening.bin')
         opening = package.read('assets/opening.bin')

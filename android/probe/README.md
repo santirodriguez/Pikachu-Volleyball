@@ -65,7 +65,7 @@ bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .court15 suffix keeps previous
+the same touch argument and apksigner. The .court16 suffix keeps previous
 probes installed independently. Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
@@ -85,7 +85,7 @@ simulation seconds once per title visit. Backgrounding, focus loss or
 resizing the court also ends the demo. No score is carried over.
 
 Tap a title choice or its localized shortcut to start a right-side solo
-match or a local match. Options opens the native mode and settings panel
+match or open local match setup. Options opens the native mode and settings panel
 with Gold, practice, audio, language, controls and diagnostics. Back from
 this panel returns to the title. The native pause and rematch sheets keep
 the sunset and switch to two columns on wide screens.
@@ -162,8 +162,14 @@ Open Touch controls from the start or pause menu. Switch the directional
 pad between hands without reversing its directions. Choose standard or
 large controls and 100% or 70% opacity. Large portrait layout B stacks
 the two action buttons to leave room for both thumbs. Reset controls
-restores the left pad, standard size and full opacity. It preserves
+restores the left pad, standard size, full opacity and balanced sensitivity. It preserves
 the A/B layout, language, mode, sound and current score.
+
+Sensitivity cycles through Balanced, High and Low. Movement starts at
+31%, 22% or 38% of the radius respectively, independent of angle. Smaller
+release thresholds prevent flicker during slides. Diagonal jumps retain
+horizontal intent for one accepted frame even on short taps. Layout B
+keeps jump on its separate button.
 
 ## Language and accessibility
 
@@ -179,7 +185,8 @@ A TalkBack user session is needed before claiming full accessibility.
 
 Select Two players for local play with the chosen target score. Left uses touch or the second
 connected SDL gamepad. Right uses the first gamepad or keyboard. Connect
-a controller or keyboard before starting. There is no CPU fallback in
+a controller or physical keyboard before starting. The Play button checks
+for the right player’s input device before starting or resuming. There is no CPU fallback in
 this mode. Removal pauses play and clears both players. Reconnection
 fills the first vacant slot without moving the remaining controller.
 

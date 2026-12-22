@@ -79,6 +79,18 @@ public final class ProbeActivity extends SDLActivity {
 
     // Called on the SDL thread. Keep preferences local and audio on the UI thread.
     public int rallyBridge(int op, int value) {
+        if (op==17) {
+            for (int id : android.view.InputDevice.getDeviceIds()) {
+                android.view.InputDevice d=android.view.InputDevice.getDevice(id);
+                if (d!=null && !d.isVirtual() && d.getKeyboardType()==android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC)
+                    return 1;
+            }
+            return 0;
+        }
+        if (op==18) {
+            ui.post(() -> { if (panel!=null && !isDestroyed()) panel.needController(); });
+            return 0;
+        }
         if (op==15) return options.packed();
         if (op==16) {
             options.cycle(value);

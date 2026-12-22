@@ -73,14 +73,14 @@ static void draw_controls(SDL_Renderer *r,Lab *l) {
         bool active=dir==dirs[i],enabled=!l->split || dirs[i]>=3;
         arc(d,.34f,.936f,a-.37f,a+.37f,10,
             !enabled?0x142d45:active?0x52e4d1:i%2?0x1b405e:0x255978);
-        if(enabled) chevron(d,a,.64f,i%2?.116f:.168f,
-            active?0x082c3d:i%2?0x90c4df:0xedfcff);
+        if(enabled) chevron(d,a,.65f,i%2?.15f:.168f,
+            active?0x082c3d:i%2?0xc4e8f8:0xedfcff);
     }
-    circle(d,.29f,0x457796);
-    circle(d,.26f,0x122d49);
+    circle(d,.265f,0x457796);
+    circle(d,.235f,0x122d49);
     if(dir<9) {
-        d.x+=((dir%3)-1)*d.size*.095f;
-        d.y+=((dir/3)-1)*d.size*.095f;
+        d.x+=((dir%3)-1)*d.size*.125f;
+        d.y+=((dir/3)-1)*d.size*.125f;
     }
     circle(d,.117f,dir==4?0x79acc6:0x52e4d1);
     action_button(r,l->hit,false,(l->direction&16)||l->v[SWING],alpha);

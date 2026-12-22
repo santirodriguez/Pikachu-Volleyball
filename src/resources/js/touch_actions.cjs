@@ -5,17 +5,24 @@ const { MOVE_LEFT, MOVE_RIGHT, MOVE_UP, MOVE_DOWN, POWER_HIT } = INPUT_ACTIONS;
 const actions = [MOVE_LEFT, MOVE_RIGHT, MOVE_UP, MOVE_DOWN, POWER_HIT];
 const bindings = Object.fromEntries(actions.map((action) => [action, action]));
 
-// Host coordinates are relative to the captured pad centre, in pad radii.
-// Separate enter and leave thresholds suppress jitter near the dead zone.
-function axis(value, previous) {
-  if (Math.abs(value) >= 0.36) return Math.sign(value);
-  return value * previous > 0.24 ? previous : 0;
+// Radii for entering and leaving the pad, followed by the angular
+// thresholds (sines) for adding and releasing a component of a diagonal.
+const profiles = [
+  [0.31, 0.21, 0.35, 0.28],
+  [0.22, 0.15, 0.3, 0.24],
+  [0.38, 0.26, 0.41, 0.34],
+];
+
+function axis(value, previous, enter, leave) {
+  if (Math.abs(value) >= enter) return Math.sign(value);
+  return value * previous > leave ? previous : 0;
 }
 
 class TouchActions {
-  constructor(layout = 'A') {
+  constructor(layout = 'A', sensitivity = 0) {
     if (layout !== 'A' && layout !== 'B')
       throw new RangeError('Unknown layout');
+    this.profile = profiles[sensitivity] || profiles[0];
     this.layout = layout;
     this.state = new InputActionState(bindings);
     this.reset();
@@ -24,6 +31,7 @@ class TouchActions {
   reset() {
     this.state.reset();
     this.pad = null;
+    this.jumpX = 0;
     this.button = null;
     this.x = this.y = 0;
     this.jump = false;
@@ -54,8 +62,17 @@ class TouchActions {
   move(id, zone, x, y) {
     if (id === null || id === undefined) return;
     if (id === this.pad && Number.isFinite(x) && Number.isFinite(y)) {
-      this.x = axis(x, this.x);
-      this.y = axis(this.layout === 'A' ? y : Math.max(0, y), this.y);
+      // Layout B reserves up for the separate jump button.
+      const vertical = this.layout === 'A' ? y : Math.max(0, y);
+      const radius = Math.hypot(x, vertical);
+      const [start, stop, enter, leave] = this.profile;
+      if (radius < (this.x || this.y ? stop : start)) {
+        this.x = this.y = 0;
+      } else {
+        this.x = axis(x / radius, this.x, enter, leave);
+        this.y = axis(vertical / radius, this.y, enter, leave);
+      }
+      if (this.layout === 'A' && this.y < 0) this.jumpX = this.x;
       this.set(MOVE_LEFT, this.x < 0);
       this.set(MOVE_RIGHT, this.x > 0);
       this.set(MOVE_DOWN, this.y > 0);
@@ -93,6 +110,10 @@ class TouchActions {
     if (this.jump && !snapshot.down[MOVE_DOWN]) {
       snapshot.down[MOVE_UP] = true;
       snapshot.pressed[MOVE_UP] = true;
+      // A diagonal flick may end between two accepted simulation frames.
+      if (this.pad === null && this.jumpX && this.layout === 'A') {
+        snapshot.down[this.jumpX < 0 ? MOVE_LEFT : MOVE_RIGHT] = true;
+      }
     }
     this.jump = false;
     return snapshot;
