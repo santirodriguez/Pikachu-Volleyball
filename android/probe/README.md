@@ -76,7 +76,7 @@ the same touch argument and apksigner. Debug builds use the separate
 `com.santiagorodriguez.pikachuvolleyball.preview` ID. Earlier previews
 remain installed independently and keep their own preferences.
 
-### Private release build
+### Release build
 
 The unsigned game uses `com.santiagorodriguez.pikachuvolleyball`, versionCode 1
 and the product version from the root package.json. Always include
@@ -89,6 +89,19 @@ bash verify.sh build/outputs/apk/release/RuntimeProbe-release-unsigned.apk relea
 
 Keep production signing separate. Never distribute a test-signed build
 under the release ID. Verify the final certificate before delivery.
+
+### GitHub Actions
+
+Run Android candidate on main as the repository owner. Select verify
+and supply the full reviewed commit SHA. This mode uploads nothing.
+Review the unsigned SHA-256 in the summary and compare it with an
+independent build. After redistribution and signing approval, rerun
+on the same commit with sign-and-upload-public-apk and that digest.
+The four PIKACHU_RELEASE secrets are scoped to the signing step.
+Only the signed APK and its checksum are uploaded for seven days.
+Treat the artifact as public. No tag or GitHub Release is created.
+For a permanent download, attach the verified APK and checksum to
+the corresponding GitHub Release after separate publication approval.
 
 ### Touch checks
 

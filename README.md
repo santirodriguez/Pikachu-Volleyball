@@ -63,7 +63,7 @@ This edition is simply my way of looking after a game I remember fondly. The ori
 2. Download the latest `.AppImage` for `x86_64` and `SHA256SUMS.txt`.
 3. Verify the checksum, allow the AppImage to run as a program and open it.
 
-The private [Android edition](android/probe/README.md) supports offline single-player matches and practice.
+The [Android edition](android/probe/README.md) supports offline single-player matches and practice.
 
 This source tree targets [3.1.0](docs/releases/v3.1.0.md). Use the checksum from the same release as your download.
 
