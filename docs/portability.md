@@ -1,9 +1,9 @@
 # Portability and regression checks
 
-Reference revision: `e254a82` (3.0.2). The shared simulation has two
-execution environments today. A successful desktop trace establishes a
-reference for a new host. It says nothing about that host's input latency,
-resource use or support for individual devices.
+The Web, Linux and Android editions share simulation code. The desktop
+reference for the Android port is `e254a82` (3.0.2). Matching traces check
+simulation behavior. Measure input latency, resource use and device support
+on each host separately.
 
 ## Boundaries
 
@@ -11,14 +11,15 @@ resource use or support for individual devices.
 | --- | --- | --- |
 | Simulation | `shared_core.js`, `game_core.cjs`, `physics.js` and `rand.js` own state, effect order and random draws. | Supply the clock and inputs. Never drive simulation speed from the display refresh rate. |
 | Input | `input_actions.cjs` and `input_frame.cjs` separate held directions from pending presses. | Track device ownership, cancel on disconnect or lost focus and reset at menu boundaries. The desktop pointer path targets menus only. |
-| Presentation | Reuse state, locale keys and ordered effects. Keep the 432 × 304 logical area proportional. | The Web uses Pixi and DOM menus. Linux uses SDL, SDL_ttf and AccessKit. A touch surface needs safe bounds, inverse coordinate mapping and accessible controls. |
+| Presentation | Reuse state, locale keys and ordered effects. Keep the 432 × 304 logical area proportional. | The Web uses Pixi and DOM menus. Linux uses SDL, SDL_ttf and AccessKit. Android draws the court with SDL3 and uses native Android menus. |
 | Preferences | Reuse validation and defaults from the settings modules. | Keep browser storage and Linux paths stable. Isolate the Electron importer, LevelDB, child processes and desktop URL opener from other hosts. |
 | Assets and audio | Retain logical resource names and bounded audio queues. | Desktop file paths and libpng/mpg123 linkage need an explicit alternative or validation for packaged assets. Test seek, audio focus and device recreation. |
 
 The Linux loop skips presentation when minimized while an active match
 continues. A static pause waits for events. Web visibility suspends the
-ticker. A mobile host must explicitly handle backgrounding, lost surfaces
-and safe resume without advancing through missed time. Do not change
+ticker. Android pauses on focus loss and clears pending input. See the
+[Android checks](../android/probe/README.md#touch-checks) for the
+Node and QuickJS comparison and device tests. Do not change
 desktop behavior to approximate a mobile lifecycle.
 
 ## Repeatable checks

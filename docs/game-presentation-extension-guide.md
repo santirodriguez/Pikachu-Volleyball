@@ -12,7 +12,7 @@ The following behavior was verified in real-world Linux AppImage reviews during 
 - Player 2 Power Hit: `Enter` or `Right Control`;
 - `P` pauses and resumes the game;
 - the then-current 2.x AppImage used an Electron wrapper (historical evidence only);
-- the web bundle and all five supported locale outputs pass CI.
+- the web bundle and all six supported locale outputs pass CI.
 
 The current Linux runtime is SDL3 + QuickJS. Electron is retired except for bounded legacy preference import. The shared JavaScript core owns gameplay rules. Production platform code lives in `desktop/native/`. The native spike is historical and is not a runtime dependency.
 
@@ -120,7 +120,7 @@ Future changes to the title presentation, backgrounds, scoreboards, messages or 
 Primary locations:
 
 - `src/resources/assets/images/`;
-- `src/resources/assets/sprite_sheets/` or the current sprite-sheet JSON/PNG assets;
+- `sprite_sheet.json` and `sprite_sheet.png` in that images directory;
 - `src/resources/js/assets_path.js`;
 - sprite-resource references inside `view.js`.
 
@@ -198,7 +198,7 @@ Destructive confirmations start on Cancel and require a fresh confirmation press
 repeat protection must not change gameplay held-key/edge semantics.
 
 Native fonts are pinned by `scripts/build-native-toolchain.sh` (Inter plus Unicode
-fallback); Web typography is owned by CSS. Preserve glyph coverage across all five
+fallback); Web typography is owned by CSS. Preserve glyph coverage across all six
 locales and measure wrapping rather than shrinking translations to hide overflow.
 
 Production packaging is owned by `scripts/build-native-appimage.sh` and

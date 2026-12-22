@@ -108,6 +108,35 @@ test('current release metadata, public notes and six histories agree', () => {
   }
 });
 
+test('Android release guide and history navigation cover every language', () => {
+  const { SUPPORTED_LOCALES } = require('../src/resources/js/menu_logic.cjs');
+  const version = readJson('package.json').version;
+  const guide = read('docs/releases/v' + version + '.md');
+  const names = {
+    en: 'English',
+    'es-ar': 'Español',
+    ca: 'Català',
+    ko: '한국어',
+    ja: '日本語',
+    zh: '中文',
+  };
+  for (const locale of SUPPORTED_LOCALES) {
+    const history = read('src/' + locale + '/update-history/index.html');
+    assert.ok(history.toLowerCase().includes('lang="' + locale + '"'), locale);
+    assert.match(history, /name="description"\s+content="[^"]*Android/);
+    assert.match(history, /<input[^>]+aria-label="[^"]+"/);
+    assert.ok(guide.includes('\n## ' + names[locale] + '\n'), locale);
+    for (const other of SUPPORTED_LOCALES) {
+      if (other !== locale) {
+        assert.ok(
+          history.includes('../../' + other + '/update-history/index.html'),
+          locale + ' -> ' + other
+        );
+      }
+    }
+  }
+});
+
 test('README native screenshots are valid repository-owned PNG resources', () => {
   const screenshots = [
     ...read('README.md').matchAll(/src="(docs\/screenshots\/[^"]+\.png)"/g),

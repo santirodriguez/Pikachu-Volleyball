@@ -9,6 +9,20 @@ SHA, artifact identity and measured checksum/size/startup in the candidate PR.
 Record CI results, browser checks and [device tests](v3-manual-qa.md) separately.
 List any checks that remain open.
 
+## Android checks
+
+Pull Request Quality runs the shared unsigned build after the Web and unit
+checks. It verifies the APK and runs touch tests on Node and QuickJS.
+Keep this evidence separate from the Linux AppImage gate. A successful
+build cannot confirm the signing certificate, audible playback or touch
+comfort on a phone. Record those checks against the tested build.
+
+Follow the [Android guide](../android/probe/README.md) for device checks,
+manual signing and artifact handling. The Linux release workflow attaches
+only the AppImage and its checksum. Android requires a separate approval
+and upload. Review [resource provenance](resource-provenance.md) for each
+distribution channel before uploading any public binary.
+
 ## Release architecture
 
 The supported Linux desktop path is now the production native AppImage:

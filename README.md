@@ -5,7 +5,7 @@
 <h1 align="center">Pikachu Volleyball for Linux</h1>
 
 <p align="center">
-  <strong>A tiny beach-volleyball classic, carefully brought into a modern native Linux desktop.</strong>
+  <strong>Play the beach-volleyball classic on Linux, Android or the web.</strong>
 </p>
 
 <p align="center">
@@ -14,7 +14,8 @@
 
 <p align="center">
   <a href="https://github.com/santirodriguez/pikachu-volleyball/releases"><img alt="Linux AppImage" src="https://img.shields.io/badge/Linux-AppImage-F7C948?style=for-the-badge&logo=linux&logoColor=111827"></a>
-  <img alt="Version 3.1.0" src="https://img.shields.io/badge/Version-3.1.0-E63946?style=for-the-badge">
+  <a href="#android-apk"><img alt="Android APK" src="https://img.shields.io/badge/Android-APK-24734B?style=for-the-badge&logo=android&logoColor=white"></a>
+  <img alt="Source version 3.1.0" src="https://img.shields.io/badge/Version-3.1.0-E63946?style=for-the-badge">
   <img alt="Six languages" src="https://img.shields.io/badge/Languages-6-4EA8DE?style=for-the-badge">
 </p>
 
@@ -26,7 +27,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/santirodriguez/Pikachu-Volleyball/releases/latest">Download the latest Linux AppImage · x86_64</a></strong>
+  <strong><a href="https://github.com/santirodriguez/Pikachu-Volleyball/releases/latest">View the latest published release</a></strong>
 </p>
 
 <p align="center">
@@ -49,13 +50,27 @@ This edition is simply my way of looking after a game I remember fondly. The ori
 | | |
 |---|---|
 | **A native Linux edition** | A compact SDL3 + QuickJS AppImage with a focused desktop experience. |
-| **One coherent menu** | Pause, restart, match settings, audio, graphics, language and About in one place. |
-| **Editable controls** | Remap both players, detect conflicts and restore defaults whenever needed. |
+| **Android** | Solo play against the computer, Gold and free practice with touch, keyboard or gamepad. |
+| **Linux and Web menus** | Pause, restart, match settings, audio, graphics, language and About in one place. |
+| **Editable controls** | On Linux and the web, remap both players, detect conflicts and restore defaults whenever needed. |
 | **Six languages** | English, Español, Català, 한국어, 日本語 and 中文. |
 | **Offline play** | Once the browser has cached the game, you can reopen any of the six languages offline. Choose when to apply an update. |
 | **Classic gameplay protected** | Physics, AI, scoring and timing remain faithful to the reverse-engineered implementation. |
 
 ## Download
+
+This source tree targets [3.1.0](docs/releases/v3.1.0.md). Check the assets on
+[GitHub Releases](https://github.com/santirodriguez/Pikachu-Volleyball/releases)
+for published builds. Use checksums from the same release as your download.
+
+### Android APK
+
+Look for the signed `.apk` and its matching `.apk.sha256`. If the release
+only lists an AppImage, there is no Android download for that release.
+The game runs offline on Android 8.0 or newer with a 64-bit ARM or x86 system.
+Preview installations keep their own settings and can stay installed.
+
+[English](docs/releases/v3.1.0.md#english) · [Español](docs/releases/v3.1.0.md#español) · [Català](docs/releases/v3.1.0.md#català) · [한국어](docs/releases/v3.1.0.md#한국어) · [日本語](docs/releases/v3.1.0.md#日本語) · [中文](docs/releases/v3.1.0.md#中文)
 
 ### Linux AppImage
 
@@ -63,11 +78,16 @@ This edition is simply my way of looking after a game I remember fondly. The ori
 2. Download the latest `.AppImage` for `x86_64` and `SHA256SUMS.txt`.
 3. Verify the checksum, allow the AppImage to run as a program and open it.
 
-The [Android edition](android/probe/README.md) supports offline single-player matches and practice.
-
-This source tree targets [3.1.0](docs/releases/v3.1.0.md). Use the checksum from the same release as your download.
-
 ## Controls
+
+### Android
+
+Tap **Play** for a match on the right against the computer. The default
+target is 15 points. Slide the pad diagonally and tap the lightning button
+in the air to spike. Press Back to pause. Open **Free practice** to train
+without a score, or **Options** to change the mode, language or controls.
+
+### Linux and Web
 
 These are the defaults. Player controls can be changed from the in-game **Controls** menu.
 
@@ -111,7 +131,7 @@ browser; the Linux AppImage remains the primary desktop download.
 
 The browser foundation comes from [Kyutae Lee’s JavaScript reverse-engineering reimplementation](https://github.com/gorisanson/pikachu-volleyball). This edition would not exist without that careful work.
 
-The Linux desktop edition, integrated interface, controls and localization are maintained by [Santiago Rodríguez](https://santiagorodriguez.com).
+The Linux and Android editions, integrated interface, controls and localization are maintained by [Santiago Rodríguez](https://santiagorodriguez.com).
 
 <details>
 <summary><strong>Development and packaging</strong></summary>
@@ -120,6 +140,9 @@ The Linux desktop edition, integrated interface, controls and localization are m
 
 - Node.js `22.12.0`
 - npm
+
+For Android, follow the [APK build and verification guide](android/probe/README.md).
+For the Linux toolchain, see the [build environment](.github/workflows/release-candidate-readiness.yml).
 
 ### Common commands
 

@@ -34,6 +34,16 @@ in a full checkout. The relocation in `6658119` moved many pre-existing
 files from `src/assets/` to `src/resources/assets/`. A shallow checkout
 or a path-only search can hide earlier imports.
 
+## Android 3.1.0
+
+The Android build reuses the sprite sheet, launcher art, sunset, music and
+seven sound clips listed above. The title sequence is generated from the
+shared renderer. See the [build configuration](../android/probe/build.gradle)
+and [package verifier](../android/probe/verify.sh). The APK includes the
+SDL and QuickJS notices. It uses system fonts. The Linux font and library
+inventory does not describe the APK. Include public Actions artifacts in
+the distribution review even when their retention period is short.
+
 ## Dependencies and packaging
 
 - Inspect `package-lock.json` and the actual Web bundle for Pixi, Workbox

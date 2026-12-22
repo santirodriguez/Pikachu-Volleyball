@@ -485,6 +485,20 @@ div.indent-minus {
   text-indent: calc(-5.4 * var(--font-size));
   margin-left: calc(5.4 * var(--font-size));
 }
+@media (max-width: 480px) {
+  #update-history-container h1 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  #update-history-container h1 .no-wrap {
+    white-space: normal;
+  }
+  #update-history-container .indent-minus {
+    margin-left: 0;
+    text-indent: 0;
+  }
+}
 #flex-container.embedded-in-other-website {
   justify-content: flex-start;
 }

@@ -1,65 +1,33 @@
-# Pulse Lab
+# Pikachu Volleyball for Android
 
-Standalone Android runtime experiment. The two pads feed a local QuickJS
-function that counts rising edges. SDL3 owns the surface and event loop.
-The default target contains no game assets or rules. Neither variant
-requires network permissions or production signing settings. Each probe
-has a separate application ID and version.
+For gameplay and installation, see the [player guide](../../README.md#android-apk).
+This module builds the game with `-PtouchLab`. Without the flag it builds
+Pulse Lab, a separate two-pad input test. Neither variant requests network
+permissions.
 
-## Build an unsigned test APK
+## Prepare the build
 
-Use Linux, JDK 17, Gradle 8.13 and an Android SDK with platform 36,
-Build Tools 36.0.0, NDK 28.2.13676358 and CMake 3.31.6. Set
-`ANDROID_HOME` to that SDK. From this directory run
+Use Linux, Node.js 22.12.0, npm, JDK 17, Gradle 8.13, Python 3 and a C11
+compiler. Set `ANDROID_HOME` to an SDK with platform 36, Build Tools 36.0.0,
+NDK 28.2.13676358 and CMake 3.31.6. Start at the repository root.
 
 ```sh
+npm ci
+cd android/probe
 bash prepare.sh
-gradle assembleDebug
-bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk
+make -C .deps/quickjs qjs
+export QJS="$PWD/.deps/quickjs/qjs"
 ```
 
-Preparation checks the SDL and QuickJS source hashes and stages their
-notices under the ignored dependency directory. Once the dependencies
-and Gradle artifacts are cached, the build also works with
-`gradle --offline assembleDebug`. Keep the source archives and Android
-toolchain outside Git. Only sign this package with a disposable test key.
-After signing, run `bash verify.sh <signed-apk>` again and use
-`apksigner verify --verbose <signed-apk>`. Each new test certificate
-creates a separate update lineage. Use a disposable installation.
+Stay in `android/probe` for the commands below. The preparation script
+checks the SDL and QuickJS archives and stages their license notices.
 
-The package check inspects permissions, application ID, SDK levels,
-asset inventory, native architectures, ZIP offsets and ELF load alignment.
-Run `QJS=/path/to/qjs bash test/check.sh` with Node and QuickJS 2026-06-04
-to compare contact sequences including overlapping and simultaneous edges.
+## Game builds
 
-## Device checks
-
-1. With the device disconnected, open Pulse Lab. Expect 0000 and pads A
-   and B. Tap each once for 0002. A short tone tests Android audio focus
-   on first contact when sound is available. Silence must not block input.
-2. Hold A, add B, release A and then B. Expect two new contacts and two
-   distinct highlights, with no repeat while held. A finger stays assigned
-   to its initial pad. Try A and B on a keyboard as separate input sources.
-3. Press Back to pause. Tap once to resume without incrementing. Use Home
-   during contact and return. Expect cleared pads, the same count and a
-   paused surface. Back while paused exits. A fresh process starts at zero.
-4. Rotate, resize and interrupt audio. Check the safe bounds and legibility.
-   Compare physical arm64 and x86_64 emulator results. Record page size
-   with `adb shell getconf PAGE_SIZE`. Alignment alone does not establish
-   operation on a 16 KB system.
-
-This is an event-driven surface. The count is kept only in memory. It
-does not benchmark continuous rendering, music streaming or gameplay
-latency. Debug logs contain the count, input mask and pause state.
-
-## Pikachu Volleyball for Android
-
-Use the same toolchain and prepared dependencies, plus the locked Node
-dependencies at the repository root. From android/probe, rebuild the JS
-asset before each comparison build. The default build remains Pulse Lab.
+### Preview
 
 ```sh
-QJS=/path/to/qjs bash touch/check.sh
+bash touch/check.sh
 gradle -PtouchLab assembleDebug
 bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk touch
 ```
@@ -91,6 +59,9 @@ Keep production signing separate. Never distribute a test-signed build
 under the release ID. Verify the final certificate before delivery.
 
 ### GitHub Actions
+
+Pull requests targeting main build and verify an unsigned APK after
+the quality checks pass. This job has no signing step or artifact upload.
 
 Run Android candidate on main as the repository owner. Select verify
 and supply the full reviewed commit SHA. This mode uploads nothing.
@@ -128,8 +99,7 @@ Free practice opens drills directly. Options opens the native mode and settings 
 with Gold, practice, audio, language, controls and diagnostics. Back from
 this panel returns to the title. The native pause and rematch sheets keep
 the sunset and switch to two columns on wide screens.
-Music and sound effects come from the same eight audio files as Linux. The older robot model remains a host
-regression fixture.
+Music and sound effects come from the same eight audio files as Linux. The older robot model remains a host-side test fixture.
 
 ## Play and settings
 
@@ -256,7 +226,7 @@ used by the APK. Run with the same QuickJS build on both revisions.
 
 ```sh
 cat build/desktopAssets/touch.js touch/benchmark.js > build/benchmark.js
-qjs build/benchmark.js
+"$QJS" build/benchmark.js
 ```
 
 The first number is a checksum of selected match state and effects.
@@ -266,7 +236,51 @@ checksums agree. This excludes SDL, rendering, Android and physical input.
 
 ## Launcher artwork
 
-The touch debug build stages the same 192 px PNG as the native AppImage.
+Both game builds stage the same 192 px PNG as the native AppImage.
 Android applies its launcher mask to an inset foreground over matching
 green. The plain runtime probe keeps its default icon. This change covers
 the launcher only.
+
+## Pulse Lab input probe
+
+This separate test app counts rising edges using QuickJS. SDL3 owns the
+surface and event loop. After the preparation steps above, omit the game flag.
+
+```sh
+gradle assembleDebug
+bash verify.sh build/outputs/apk/debug/RuntimeProbe-debug-unsigned.apk
+```
+
+Preparation checks the SDL and QuickJS source hashes and stages their
+notices under the ignored dependency directory. Once the dependencies
+and Gradle artifacts are cached, the build also works with
+`gradle --offline assembleDebug`. Keep the source archives and Android
+toolchain outside Git. Only sign this package with a disposable test key.
+After signing, run `bash verify.sh <signed-apk>` again and use
+`apksigner verify --verbose <signed-apk>`. Each new test certificate
+creates a separate update lineage. Use a disposable installation.
+
+The package check inspects permissions, application ID, SDK levels,
+asset inventory, native architectures, ZIP offsets and ELF load alignment.
+Run `bash test/check.sh` with Node and QuickJS 2026-06-04
+to compare contact sequences including overlapping and simultaneous edges.
+
+### Probe device checks
+
+1. With the device disconnected, open Pulse Lab. Expect 0000 and pads A
+   and B. Tap each once for 0002. A short tone tests Android audio focus
+   on first contact when sound is available. Silence must not block input.
+2. Hold A, add B, release A and then B. Expect two new contacts and two
+   distinct highlights, with no repeat while held. A finger stays assigned
+   to its initial pad. Try A and B on a keyboard as separate input sources.
+3. Press Back to pause. Tap once to resume without incrementing. Use Home
+   during contact and return. Expect cleared pads, the same count and a
+   paused surface. Back while paused exits. A fresh process starts at zero.
+4. Rotate, resize and interrupt audio. Check the safe bounds and legibility.
+   Compare physical arm64 and x86_64 emulator results. Record page size
+   with `adb shell getconf PAGE_SIZE`. Alignment alone does not establish
+   operation on a 16 KB system.
+
+This is an event-driven surface. The count is kept only in memory. It
+does not benchmark continuous rendering, music streaming or gameplay
+latency. Debug logs contain the count, input mask and pause state.
