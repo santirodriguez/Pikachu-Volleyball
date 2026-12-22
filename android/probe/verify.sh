@@ -6,12 +6,24 @@ cd "$(dirname "$0")"
 tools="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging=$("$tools/aapt" dump badging "$apk")
-package=org.cajapersonal.runtimeprobe
-version=0.1-probe
-if [[ ${2:-} == touch ]]; then
-    package+=.court17
-    version=3.1.0-preview7
-fi
+mode=${2:-probe}
+case "$mode" in
+    probe) package=org.cajapersonal.runtimeprobe; version=0.1-probe ;;
+    touch|release)
+        package=com.santiagorodriguez.pikachuvolleyball
+        version=$(node -p "require('../../package.json').version")
+        if [[ $mode == touch ]]; then
+            package+=.preview
+            version+=-preview
+        elif grep -q '^application-debuggable' <<< "$badging"; then
+            echo "Release APK is debuggable" >&2
+            exit 1
+        fi
+        grep -Fq "application-label:'Pikachu Volleyball'" <<< "$badging"
+        ;;
+    *) echo "Expected probe, touch or release" >&2; exit 2 ;;
+esac
+grep -Fq "launchable-activity: name='com.santiagorodriguez.pikachuvolleyball.ProbeActivity'" <<< "$badging"
 grep -Fq "package: name='$package' versionCode='1' versionName='$version'" <<< "$badging"
 grep -Fxq "sdkVersion:'26'" <<< "$badging"
 grep -Fxq "targetSdkVersion:'36'" <<< "$badging"
@@ -19,7 +31,7 @@ if grep -q '^uses-permission' <<< "$badging"; then
     echo "Unexpected permission in runtime probe" >&2
     exit 1
 fi
-python3 - "$apk" "$package" <<'PY'
+python3 - "$apk" "$mode" <<'PY'
 from struct import unpack_from
 from pathlib import Path
 import sys
@@ -38,7 +50,7 @@ with zipfile.ZipFile(sys.argv[1]) as package:
     assets = {'assets/pulse.js', 'assets/QuickJS.txt', 'assets/SDL.txt'}
     sources = [Path('src/main/assets/pulse.js'), Path('.deps/licenses/QuickJS.txt'),
                Path('.deps/licenses/SDL.txt')]
-    if sys.argv[2].endswith('.court17'):
+    if sys.argv[2] != 'probe':
         sources.extend([Path('build/desktopAssets/touch.js'),
                         Path('build/desktopAssets/opening.bin'),
                         Path('../../src/resources/assets/images/sprite_sheet.png')])

@@ -4,22 +4,23 @@ plugins {
 
 def touchLab = project.hasProperty('touchLab')
 
+def gameId = 'com.santiagorodriguez.pikachuvolleyball'
+def gameVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+
 android {
-    namespace 'org.cajapersonal.runtimeprobe'
+    namespace gameId
+    buildFeatures { buildConfig = true }
     compileSdk 36
     buildToolsVersion '36.0.0'
     ndkVersion '28.2.13676358'
 
     defaultConfig {
-        applicationId 'org.cajapersonal.runtimeprobe'
+        applicationId (touchLab ? gameId : 'org.cajapersonal.runtimeprobe')
+        buildConfigField 'boolean', 'TOUCH_LAB', touchLab.toString()
         minSdk 26
         targetSdk 36
         versionCode 1
-        versionName '0.1-probe'
-        if (touchLab) {
-            applicationIdSuffix '.court17'
-            versionName '3.1.0-preview7'
-        }
+        versionName (touchLab ? gameVersion : '0.1-probe')
         manifestPlaceholders = [labLabel: touchLab ? 'Pikachu Volleyball' : 'Pulse Lab']
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
         externalNativeBuild {
@@ -39,7 +40,13 @@ android {
         }
     }
     buildTypes {
-        debug { signingConfig = null }
+        debug {
+            signingConfig = null
+            if (touchLab) {
+                applicationIdSuffix '.preview'
+                versionNameSuffix '-preview'
+            }
+        }
     }
 }
 
@@ -58,6 +65,7 @@ if (touchLab) {
     }
     android.sourceSets.main.res.srcDir "touch/res"
     android.sourceSets.main.res.srcDir "build/generated/rallyRes"
+    android.sourceSets.release.manifest.srcFile "touch/AndroidManifest.xml"
     android.sourceSets.debug.manifest.srcFile "touch/AndroidManifest.xml"
     tasks.named('preBuild').configure { dependsOn launcher }
 }

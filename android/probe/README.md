@@ -52,7 +52,7 @@ This is an event-driven surface. The count is kept only in memory. It
 does not benchmark continuous rendering, music streaming or gameplay
 latency. Debug logs contain the count, input mask and pause state.
 
-## Pikachu Volleyball Android preview
+## Pikachu Volleyball for Android
 
 Use the same toolchain and prepared dependencies, plus the locked Node
 dependencies at the repository root. From android/probe, rebuild the JS
@@ -72,8 +72,27 @@ byte for byte against these references. It also checks the preview identity,
 DEX header and uniqueness of ZIP entries. This does not verify the signer.
 
 Sign only with a disposable test key and verify the signed APK with
-the same touch argument and apksigner. The .court17 suffix keeps previous
-probes installed independently. Rebuild the asset after cleaning or
+the same touch argument and apksigner. Debug builds use the separate
+`com.santiagorodriguez.pikachuvolleyball.preview` ID. Earlier previews
+remain installed independently and keep their own preferences.
+
+### Private release build
+
+The unsigned game uses `com.santiagorodriguez.pikachuvolleyball`, versionCode 1
+and the product version from the root package.json. Always include
+`-PtouchLab` for the game. The default target is the neutral runtime probe.
+
+```sh
+gradle -PtouchLab assembleRelease
+bash verify.sh build/outputs/apk/release/RuntimeProbe-release-unsigned.apk release
+```
+
+Keep production signing separate. Never distribute a test-signed build
+under the release ID. Verify the final certificate before delivery.
+
+### Touch checks
+
+Rebuild the asset after cleaning or
 changing JavaScript. The check runs the deterministic practice scenarios
 and compares the bundled touch traces on Node and QuickJS.
 

@@ -26,7 +26,7 @@ typedef struct {
     int32_t v[16];
 } Lab;
 
-JNIEXPORT void JNICALL Java_org_cajapersonal_runtimeprobe_ProbeActivity_back(
+JNIEXPORT void JNICALL Java_com_santiagorodriguez_pikachuvolleyball_ProbeActivity_back(
         JNIEnv *env, jclass activity) {
     (void)env;
     (void)activity;
@@ -34,7 +34,7 @@ JNIEXPORT void JNICALL Java_org_cajapersonal_runtimeprobe_ProbeActivity_back(
     SDL_PushEvent(&event);
 }
 
-JNIEXPORT void JNICALL Java_org_cajapersonal_runtimeprobe_RallyPanel_choose(
+JNIEXPORT void JNICALL Java_com_santiagorodriguez_pikachuvolleyball_RallyPanel_choose(
         JNIEnv *env, jclass cls, jint row) {
     (void)env;
     (void)cls;

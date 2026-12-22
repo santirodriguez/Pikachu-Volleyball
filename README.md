@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/santirodriguez/pikachu-volleyball/releases"><img alt="Linux AppImage" src="https://img.shields.io/badge/Linux-AppImage-F7C948?style=for-the-badge&logo=linux&logoColor=111827"></a>
-  <img alt="Version 3.0.2" src="https://img.shields.io/badge/Version-3.0.2-E63946?style=for-the-badge">
+  <img alt="Version 3.1.0" src="https://img.shields.io/badge/Version-3.1.0-E63946?style=for-the-badge">
   <img alt="Six languages" src="https://img.shields.io/badge/Languages-6-4EA8DE?style=for-the-badge">
 </p>
 
@@ -63,7 +63,9 @@ This edition is simply my way of looking after a game I remember fondly. The ori
 2. Download the latest `.AppImage` for `x86_64` and `SHA256SUMS.txt`.
 3. Verify the checksum, allow the AppImage to run as a program and open it.
 
-This source tree targets [3.0.2](docs/releases/v3.0.2.md). Use the checksum from the same release as your download.
+The private [Android edition](android/probe/README.md) supports offline single-player matches and practice.
+
+This source tree targets [3.1.0](docs/releases/v3.1.0.md). Use the checksum from the same release as your download.
 
 ## Controls
 

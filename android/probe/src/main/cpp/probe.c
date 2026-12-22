@@ -13,7 +13,7 @@ typedef struct {
     JSValue sample;
 } Probe;
 
-JNIEXPORT void JNICALL Java_org_cajapersonal_runtimeprobe_ProbeActivity_back(
+JNIEXPORT void JNICALL Java_com_santiagorodriguez_pikachuvolleyball_ProbeActivity_back(
         JNIEnv *env, jclass activity) {
     (void)env;
     (void)activity;

@@ -1,4 +1,4 @@
-package org.cajapersonal.runtimeprobe;
+package com.santiagorodriguez.pikachuvolleyball;
 
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -28,7 +28,7 @@ public final class ProbeActivity extends SDLActivity {
     @Override protected void onCreate(Bundle state) {
         options=new GameOptions(getPreferences(MODE_PRIVATE));
         super.onCreate(state);
-        if (getPackageName().startsWith("org.cajapersonal.runtimeprobe.court") && mLayout != null) {
+        if (BuildConfig.TOUCH_LAB && mLayout != null) {
             setVolumeControlStream(AudioManager.STREAM_MUSIC);
             court = new CourtAudio(this,options);
             panel = new RallyPanel(this);
@@ -70,7 +70,7 @@ public final class ProbeActivity extends SDLActivity {
 
     // Only the original two-pad probe beeps on raw contact.
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        if (getPackageName().equals("org.cajapersonal.runtimeprobe")
+        if (!BuildConfig.TOUCH_LAB
                 && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             playCue(0);
         }
