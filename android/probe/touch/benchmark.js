@@ -1,6 +1,10 @@
 ;
 // Append to the generated bundle and run with qjs. Match uses touch only.
 {
+  // Use the same sequence as desktop-check.js in this standalone process.
+  let seed = 12345;
+  Math.random = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const input = globalThis.dispatch;
   const run = (steps) => {
     input('restart', '', 0);

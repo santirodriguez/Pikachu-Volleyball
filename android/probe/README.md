@@ -245,7 +245,9 @@ controller connect/disconnect, accessibility and audio output checks.
 ## Simulation benchmark
 
 After running the touch checks, append the benchmark to the same bundle
-used by the APK. Run with the same QuickJS build on both revisions.
+used by the APK. Use the same QuickJS executable and benchmark script
+for both revisions. The standalone benchmark fixes the random sequence
+to replay the same rally inputs. It is never bundled into the game.
 
 ```sh
 cat build/desktopAssets/touch.js touch/benchmark.js > build/benchmark.js
