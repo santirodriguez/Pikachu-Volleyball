@@ -61,6 +61,11 @@ static void action_button(SDL_Renderer *r,SDL_FRect area,bool jump,bool pressed,
     }
 }
 
+// Decode the continuous pad position independently of the eight game directions.
+static float thumb_component(int packed, int shift) {
+    return (((packed >> shift) & 127) - 63) / 63.f;
+}
+
 static void draw_controls(SDL_Renderer *r,Lab *l) {
     float alpha=l->dim?.70f:1.f;
     Dial d={r,l->pad.x+l->pad.w/2,l->pad.y+l->pad.h/2,l->pad.w*.495f,alpha};
@@ -76,13 +81,27 @@ static void draw_controls(SDL_Renderer *r,Lab *l) {
         if(enabled) chevron(d,a,.65f,i%2?.15f:.168f,
             active?0x082c3d:i%2?0xc4e8f8:0xedfcff);
     }
+    int thumb=send_input(l,"thumb","",0,0,0);
+    if(thumb>0) {
+        d.x+=thumb_component(thumb,0)*d.size;
+        d.y+=thumb_component(thumb,7)*d.size;
+    }
     circle(d,.265f,0x457796);
     circle(d,.235f,0x122d49);
-    if(dir<9) {
-        d.x+=((dir%3)-1)*d.size*.125f;
-        d.y+=((dir/3)-1)*d.size*.125f;
+    if(thumb>0) {
+        d.x+=thumb_component(thumb,14)*d.size*.48f;
+        d.y+=thumb_component(thumb,21)*d.size*.48f;
+        circle(d,.204f,0x082c3d);
+        circle(d,.178f,dir==4?0x79acc6:0x52e4d1);
+        circle(d,.119f,0x164765);
+        circle(d,.067f,0xc4e8f8);
+    } else {
+        if(dir<9) {
+            d.x+=((dir%3)-1)*d.size*.125f;
+            d.y+=((dir/3)-1)*d.size*.125f;
+        }
+        circle(d,.117f,dir==4?0x79acc6:0x52e4d1);
     }
-    circle(d,.117f,dir==4?0x79acc6:0x52e4d1);
     action_button(r,l->hit,false,(l->direction&16)||l->v[SWING],alpha);
     if(l->split) action_button(r,l->jump,true,dir<3,alpha);
 }

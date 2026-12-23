@@ -8,9 +8,9 @@ const bindings = Object.fromEntries(actions.map((action) => [action, action]));
 // Radii for entering and leaving the pad, followed by the angular
 // thresholds (sines) for adding and releasing a component of a diagonal.
 const profiles = [
-  [0.31, 0.21, 0.35, 0.28],
-  [0.22, 0.15, 0.3, 0.24],
-  [0.38, 0.26, 0.41, 0.34],
+  [0.12, 0.075, 0.39, 0.32],
+  [0.085, 0.055, 0.35, 0.29],
+  [0.2, 0.13, 0.43, 0.35],
 ];
 
 function axis(value, previous, enter, leave) {
@@ -31,6 +31,7 @@ class TouchActions {
   reset() {
     this.state.reset();
     this.pad = null;
+    this.centerX = this.centerY = this.thumbX = this.thumbY = 0;
     this.jumpX = 0;
     this.button = null;
     this.x = this.y = 0;
@@ -47,7 +48,12 @@ class TouchActions {
     )
       return false;
     if (zone === 'pad' && this.pad === null) {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
       this.pad = id;
+      // Only the inner hub floats. Direct taps on arrows still act immediately.
+      const hub = Math.hypot(x, y) <= 0.32;
+      this.centerX = hub ? x : 0;
+      this.centerY = hub ? y : 0;
     } else if (this.button === null && this.isButton(zone)) {
       this.button = id;
     } else return false;
@@ -62,9 +68,25 @@ class TouchActions {
   move(id, zone, x, y) {
     if (id === null || id === undefined) return;
     if (id === this.pad && Number.isFinite(x) && Number.isFinite(y)) {
+      // Follow overtravel, but keep the pivot within the original hub.
+      // Project from the pivot, never from the previous motion event.
+      const dx = x - this.centerX;
+      const dy = y - this.centerY;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 1) {
+        const cx = x - dx / distance;
+        const cy = y - dy / distance;
+        const scale = 0.32 / Math.max(0.32, Math.hypot(cx, cy));
+        this.centerX = cx * scale;
+        this.centerY = cy * scale;
+      }
+      x -= this.centerX;
+      y -= this.centerY;
       // Layout B reserves up for the separate jump button.
       const vertical = this.layout === 'A' ? y : Math.max(0, y);
       const radius = Math.hypot(x, vertical);
+      this.thumbX = x / Math.max(1, radius);
+      this.thumbY = vertical / Math.max(1, radius);
       const [start, stop, enter, leave] = this.profile;
       if (radius < (this.x || this.y ? stop : start)) {
         this.x = this.y = 0;
@@ -87,6 +109,7 @@ class TouchActions {
   end(id) {
     if (id === null || id === undefined) return;
     if (id === this.pad) {
+      this.centerX = this.centerY = 0;
       this.move(id, 'pad', 0, 0);
       this.pad = null;
     } else if (id === this.button) {

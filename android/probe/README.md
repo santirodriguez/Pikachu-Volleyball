@@ -174,8 +174,14 @@ the two action buttons to leave room for both thumbs. Reset controls
 restores the left pad, standard size, full opacity and balanced sensitivity. It preserves
 the A/B layout, language, mode, sound and current score.
 
+Start within the center hub (32% of the pad radius) to set the pivot
+under your thumb. Drag or roll through all eight directions without
+lifting. A tap outside the hub activates a direction immediately.
+Dragging beyond the rim shifts the pivot within the hub. Lift to recenter.
+The moving puck shows continuous travel while the arrows show game input.
+
 Sensitivity cycles through Balanced, High and Low. Movement starts at
-31%, 22% or 38% of the radius respectively, independent of angle. Smaller
+12%, 8.5% or 20% of the radius from the pivot respectively. Smaller
 release thresholds prevent flicker during slides. Diagonal jumps retain
 horizontal intent for one accepted frame even on short taps. Layout B
 keeps jump on its separate button.

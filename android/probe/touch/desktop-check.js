@@ -119,7 +119,13 @@
     send('cancelTouch');
     if (send('sample') !== 4) throw Error('Pad remained active');
     send('start', 'small', 1, 0.18, -0.18);
+    if (send('sample') !== 4) throw Error('Offset touch moved before drag');
+    send('move', 'small', 1, 0.25, -0.25);
     if (send('sample') !== (profile===1?2:4)) throw Error('Incorrect sensitivity');
+    send('move', 'small', 1, 0.28, -0.28);
+    if (send('sample') !== (profile===2?4:2)) throw Error('Incorrect medium drag');
+    send('move', 'small', 1, 0.35, -0.35);
+    if (send('sample') !== 2) throw Error('Missed long drag');
     send('end', 'small');
   }
 }

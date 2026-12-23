@@ -130,6 +130,15 @@ globalThis.dispatch = (op, id, zone, x, y) => {
       direction = 4;
       touch.reset();
       break;
+    case 'thumb':
+      // Four normalized signed components, biased into seven bits each.
+      if (touch.pad === null) return 0;
+      return (
+        (63 + Math.round(touch.centerX * 63)) |
+        ((63 + Math.round(touch.centerY * 63)) << 7) |
+        ((63 + Math.round(touch.thumbX * 63)) << 14) |
+        ((63 + Math.round(touch.thumbY * 63)) << 21)
+      );
     case 'direction':
       return direction | (desktop && touch.state.isActionDown('powerHit') ? 16 : 0);
     case 'step': {

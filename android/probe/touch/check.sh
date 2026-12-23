@@ -17,6 +17,21 @@ function expect(value) {
   console.log(frame);
 }
 send('A');
+send('start', 'offset', 1, 0.2, -0.1);
+expect(4);
+const thumb = () => send('thumb');
+const initial = thumb();
+if ((initial & 127) !== 76 || ((initial >> 7) & 127) !== 57)
+  throw Error('Incorrect thumb anchor');
+send('move', 'offset', 1, 0.35, -0.1);
+expect(5);
+const short = thumb();
+send('move', 'offset', 1, 0.65, -0.1);
+expect(5);
+if (short <= initial || thumb() <= short) throw Error('Thumb motion snapped');
+send('cancelTouch');
+if (thumb() !== 0) throw Error('Stale thumb after cancellation');
+expect(4);
 send('start', '0', 1, 1, -1);
 send('start', '1', 2);
 send('end', '0');
