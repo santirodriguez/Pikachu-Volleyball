@@ -129,3 +129,55 @@
     send('end', 'small');
   }
 }
+
+// The thumb can already be resting on the pad when Ready disappears.
+{
+  const send = globalThis.dispatch;
+  const step = (n) => { for (let i = 0; i < n; i++) send('step'); };
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const player = () => globalThis.view().slice(3, 6);
+  for (const fps of [20, 25, 30]) {
+    for (const layout of ['A', 'B']) {
+      send(layout);
+      send('restart', '', 0, 15, fps);
+      send('start', 'pad', 1, 0.16, 0.1);
+      step(40);
+      send('move', 'pad', 1, -0.45, -0.55);
+      if (layout === 'B') send('start', 'jump', 3);
+      step(31);
+      check(send('thumb') && send('direction') === 0, 'Lost preselected diagonal');
+      check(player()[0] === 396 && player()[1] === 244, 'Movement before serve');
+      step(1);
+      check(player()[0] < 396 && player()[1] < 244, 'Missed opening jump');
+    }
+    send('A');
+    send('restart', '', 0, 15, fps);
+    // Find the next serve by its reset ball, independent of slow-motion length.
+    let ready = false;
+    for (let i = 0; i < 500; i++) {
+      step(1);
+      const v = globalThis.view();
+      if (v[8] + v[9] === 1 && v[7] === 0) {
+        ready = true;
+        break;
+      }
+    }
+    check(ready, 'Missing second serve');
+    send('start', 'pad', 1, 0, -1);
+    send('start', 'power', 2);
+    send('end', 'power');
+    step(29);
+    check(send('direction') === 1 && player()[1] === 244, 'Lost Ready input');
+    step(1);
+    check(player()[1] < 244 && !player()[2], 'Missed jump or replayed Power');
+  }
+  for (const op of ['end', 'cancelTouch', 'reset', 'move']) {
+    send('restart', '', 0);
+    send('start', 'pad', 1, 0, -1);
+    step(55);
+    send(op, 'pad', 1, -1, 0);
+    step(17);
+    check(player()[1] === 244, 'Replayed a cancelled jump');
+    check((player()[0] < 396) === (op === 'move'), 'Ignored final direction');
+  }
+}

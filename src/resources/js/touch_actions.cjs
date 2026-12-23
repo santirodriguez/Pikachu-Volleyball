@@ -126,6 +126,14 @@ class TouchActions {
     else this.state.handleKeyUp(action);
   }
 
+  // Between serves, keep the live contacts but consume any one-shot edges.
+  // A released jump or Power tap must never fire when play resumes.
+  previewDirection() {
+    this.jump = false;
+    const { down } = this.state.createSnapshot(false);
+    return { down, pressed: {} };
+  }
+
   // stepWithActionStates calls this only after the simulation accepts a tick.
   createSnapshot(inRound = false) {
     if (!inRound) this.reset();

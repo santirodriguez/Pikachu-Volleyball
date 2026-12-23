@@ -39,7 +39,11 @@ let jumpPending = false;
 const combined = {
   createSnapshot(inRound) {
     if (!inRound) pad.reset();
-    const snapshot = touch.createSnapshot(inRound);
+    // The Android match keeps ticking during Ready. Menus and focus loss
+    // instead use the explicit reset path, which drops every contact.
+    const snapshot = desktop && !inRound
+      ? touch.previewDirection()
+      : touch.createSnapshot(inRound);
     if (padUsed) {
       const extra = pad.createSnapshot(inRound);
       for (const action of Object.keys(extra.down)) {

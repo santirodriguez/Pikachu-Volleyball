@@ -179,6 +179,10 @@ under your thumb. Drag or roll through all eight directions without
 lifting. A tap outside the hub activates a direction immediately.
 Dragging beyond the rim shifts the pivot within the hub. Lift to recenter.
 The moving puck shows continuous travel while the arrows show game input.
+Hold a direction during Ready to move on the first playable frame, even
+on the opening serve. Hold up or an upward diagonal to jump, or hold Jump
+in layout B. Change direction or release before play to adjust or cancel.
+Power taps during Ready do not carry over. Pausing clears held touches.
 
 Sensitivity cycles through Balanced, High and Low. Movement starts at
 12%, 8.5% or 20% of the radius from the pivot respectively. Smaller
