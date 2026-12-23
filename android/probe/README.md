@@ -41,8 +41,9 @@ DEX header and uniqueness of ZIP entries. This does not verify the signer.
 
 Sign only with a disposable test key and verify the signed APK with
 the same touch argument and apksigner. Debug builds use the separate
-`com.santiagorodriguez.pikachuvolleyball.preview` ID. Earlier previews
-remain installed independently and keep their own preferences.
+`com.santiagorodriguez.pikachuvolleyball.preview` ID. Previews with different application
+IDs can coexist. Updating an existing app requires a compatible
+signing certificate.
 
 ### Release build
 
@@ -129,6 +130,18 @@ Music and sound effects come from the same eight audio files as Linux. The older
   opening the menu or clearing keyboard input. During play, Android
   10+ receives gesture exclusion requests for the lower side edges.
   The OS can still reserve mandatory navigation gestures.
+
+## Serve and touch checks
+
+1. Start a match with layout A. Rest your thumb near the center during
+   Ready, then slide diagonally up. The arrow should light up immediately.
+   The player should jump and move on the first playable frame.
+2. On the next serve, change direction before Ready disappears. Only the
+   last held direction should take effect. Release early to stay still.
+3. Hold Jump in layout B while steering with the other thumb. Check that
+   tapping Power during Ready does not trigger a spike after the serve.
+4. Pause or switch apps while holding a direction. On return, resume and
+   check that the player stays still until you touch the pad again.
 
 ## One device check
 

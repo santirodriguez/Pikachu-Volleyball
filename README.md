@@ -83,9 +83,17 @@ Preview installations keep their own settings and can stay installed.
 ### Android
 
 Tap **Play** for a match on the right against the computer. The default
-target is 15 points. Slide the pad diagonally and tap the lightning button
-in the air to spike. Press Back to pause. Open **Free practice** to train
-without a score, or **Options** to change the mode, language or controls.
+target is 15 points. Open **Free practice** to train without a score.
+
+- **Move and jump.** Rest your thumb near the center of the pad and slide
+  it in a circle to change direction, or tap an arrow directly. In layout A,
+  slide up to jump or diagonally up to jump while moving.
+- **Get ready for the serve.** Hold a direction during **Ready** to move
+  as soon as the point starts. Release to cancel or slide to change direction.
+  In layout B, hold the separate jump button to jump at the start.
+- **Spike.** Tap ⚡ in the air. A tap during the countdown does not carry over.
+- **Adjust the controls.** Press Back to pause. Open **Touch controls** to
+  change the pad side, size, opacity or sensitivity. Pausing clears held inputs.
 
 ### Linux and Web
 
