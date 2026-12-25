@@ -20,7 +20,7 @@ test -x "$app"
 test -s "$app"
 cmp "$app" "$root/b/$name"
 digest="$(sha256sum "$app" | cut -d' ' -f1)"
-printf '%s\n' "- Identical builds: `$digest`" >> "$summary"
+printf -- '- Identical builds: `%s`\n' "$digest" | tee -a "$summary"
 grep -Fxq 'direct_appimage_self_test=PASS' "$root/a/evidence/summary.txt"
 echo '- Direct FUSE launch passed' >> "$summary"
 dbus-run-session -- env PV_PHASE5_NATIVE_ROOT="$root/a" \
