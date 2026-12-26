@@ -6,6 +6,9 @@ permissions:
   contents: read
 jobs:
   native-build:
+    outputs:
+      native_a: ${{ steps.hashes.outputs.native_a }}
+      native_b: ${{ steps.hashes.outputs.native_b }}
     name: Native build ${{ matrix.variant }}
     runs-on: ubuntu-22.04
     timeout-minutes: 90
@@ -162,6 +165,7 @@ jobs:
           cd "$PV_NATIVE_RELEASE_ROOT"
           sha256sum -c SHA256SUMS.txt
           sha256sum Pikachu-Volleyball-Native-x86_64.AppImage
+          echo "native_${{ matrix.variant }}=$(sha256sum Pikachu-Volleyball-Native-x86_64.AppImage | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           grep -Fx 'source_head_sha=b48edfda1cf0361cfcb0d8386edf223de4c12a75' evidence/summary.txt
           for key in sha256 native_bundle_sha256 native_host_sha256 electron_importer_sha256 provenance_sha256 appdir_inventory_sha256 appdir_content_sha256; do
             grep -Ex "$key=[0-9a-f]{64}" evidence/summary.txt
@@ -199,6 +203,9 @@ jobs:
           echo 'resize_events=PASS'
           CHECK
   android:
+    outputs:
+      apk_a: ${{ steps.apk.outputs.apk_a }}
+      apk_b: ${{ steps.apk.outputs.apk_b }}
     name: Unsigned Android ${{ matrix.variant }}
     strategy:
       matrix:
@@ -221,8 +228,27 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-audit
       - name: Build and inspect the game
+        id: apk
         run: |
           bash android/probe/ci-build.sh
           sha256sum "$APK"
+          echo "apk_${{ matrix.variant }}=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           stat -c %s "$APK"
           unzip -Z1 "$APK" | sort | sha256sum
+  compare:
+    needs: [native-build, android]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 3
+    steps:
+      - name: Require independent build agreement
+        env:
+          LINUX_A: ${{ needs.native-build.outputs.native_a }}
+          LINUX_B: ${{ needs.native-build.outputs.native_b }}
+          APK_A: ${{ needs.android.outputs.apk_a }}
+          APK_B: ${{ needs.android.outputs.apk_b }}
+        run: |
+          set -euo pipefail
+          [[ "$LINUX_A" =~ ^[0-9a-f]{64}$ && "$LINUX_A" == "$LINUX_B" ]]
+          echo 'Independent AppImages match'
+          [[ "$APK_A" =~ ^[0-9a-f]{64}$ && "$APK_A" == "$APK_B" ]]
+          echo 'Independent APKs match'
