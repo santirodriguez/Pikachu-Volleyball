@@ -118,7 +118,8 @@ combine a horizontal direction with Power Hit on the ground to dive.
 The keypad Enter key also works for Player 2 unless you assign it elsewhere
 or replace Enter. You can restore either player's defaults in Controls.
 Press P or Esc to pause and resume. Esc also backs out of a submenu or cancels
-a dialog. Music pauses with the match and picks up where it stopped.
+a dialog. In menus, Shift+Tab moves backward and Enter confirms. Left Shift
+remains a Power Hit key during play. Music pauses with the match and picks up where it stopped.
 
 On Linux, changing the language keeps the score and position. English is the
 default on first launch. In About, you can open a link in your browser or copy
@@ -163,6 +164,7 @@ npm run build:desktop:linux
 
 - `npm run start` launches the development web server.
 - `npm run quality:check` runs lint, unit tests, the production web build and a precache inventory check. With Google Chrome installed at `/usr/bin/google-chrome`, it also tests offline launch and updates on a temporary loopback server.
+- The Web build includes `third-party-notices.txt` alongside the generated bundle licenses. Each language’s update history links to the notices, including offline.
 - `npm run build:desktop:linux` builds the SDL3 + QuickJS Linux AppImage with the repository-owned native toolchain.
 
 ### Extension and release guides

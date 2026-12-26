@@ -43,6 +43,11 @@ module.exports = {
     new CopyPlugin({
       patterns: [
         {
+          from: 'docs/licenses/Apache-2.0.txt',
+          to: 'third-party-notices.txt',
+          transform: require('./scripts/web-notices.cjs'),
+        },
+        {
           context: 'src/',
           from: 'resources/assets/**/*.+(json|png|mp3|wav)',
         },

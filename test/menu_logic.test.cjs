@@ -21,14 +21,13 @@ test('wraps menu indexes in both directions', () => {
 });
 
 test('accepts every approved menu confirmation key', () => {
-  for (const code of ['Enter', 'NumpadEnter', 'KeyZ', 'ShiftLeft', 'ControlRight']) {
+  for (const code of ['Enter', 'NumpadEnter', 'KeyZ', 'ControlRight']) {
     assert.equal(isMenuConfirmKey(code), true);
   }
   assert.deepEqual(MENU_CONFIRM_KEYS, [
     'Enter',
     'NumpadEnter',
     'KeyZ',
-    'ShiftLeft',
     'ControlRight',
   ]);
   assert.equal(isMenuConfirmKey('Space'), false);
@@ -79,4 +78,12 @@ test('rejects locales without production output', () => {
     () => buildLocaleUrl('https://example.test/en/', 'fr'),
     /Unsupported locale/
   );
+});
+
+test('Shift cannot confirm an action before a reverse Tab', () => {
+  for (const code of ['ShiftLeft', 'ShiftRight']) {
+    assert.equal(shouldActivateMenuConfirm(code, false), false);
+    assert.equal(shouldActivateMenuConfirm(code, true), false);
+  }
+  assert.equal(menuTabDirection(true), -1);
 });
