@@ -1,4 +1,4 @@
-name: Candidate runtime checks
+name: Isolated candidate verification
 on:
   push:
     branches: [qa/rc-b48edfd]
@@ -6,19 +6,22 @@ permissions:
   contents: read
 jobs:
   native-build:
+    outputs:
+      native_a: ${{ steps.hashes.outputs.native_a }}
+      native_b: ${{ steps.hashes.outputs.native_b }}
     name: Native build ${{ matrix.variant }}
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        variant: [a]
+        variant: [a, b]
 
     steps:
       - name: Check out exact task head
         uses: actions/checkout@v5
         with:
-          ref: b48edfda1cf0361cfcb0d8386edf223de4c12a75
+          ref: e2e9f7a7e70bbaa05ef96d4dee2a70b81f3eb33b
           persist-credentials: false
 
       - name: Set up Node.js
@@ -52,8 +55,123 @@ jobs:
           echo "PV_NATIVE_RELEASE_ROOT=$root" >> "$GITHUB_ENV"
           PV_NATIVE_RELEASE_ROOT="$root" bash scripts/build-native-appimage.sh
 
+      - name: Require real direct AppImage execution
+        if: matrix.variant == 'a'
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fxq 'direct_appimage_self_test=PASS' \
+            "$PV_NATIVE_RELEASE_ROOT/evidence/summary.txt"
 
+      - name: Validate production accessibility through AT-SPI
+        if: matrix.variant == 'a'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dbus-run-session -- env PV_PHASE5_NATIVE_ROOT="$PV_NATIVE_RELEASE_ROOT" \
+            bash scripts/run-phase5-production-accessibility.sh
+
+      - name: Measure native startup to ready checkpoint
+        if: matrix.variant == 'a'
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$PV_NATIVE_RELEASE_ROOT/evidence/startup-observation.txt"
+          prefs="$PV_NATIVE_RELEASE_ROOT/startup-preferences"
+          rm -rf "$prefs"
+          mkdir -p "$prefs"
+          start_ms="$(date +%s%3N)"
+          set +e
+          timeout 12 xvfb-run -a env \
+            SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software \
+            PV_NATIVE_PREFS_DIR="$prefs" \
+            stdbuf -oL "$PV_NATIVE_RELEASE_ROOT/PikachuVolleyballNative.AppDir/AppRun" \
+            > "$log" 2>&1 &
+          pid=$!
+          ready_ms=''
+          for _ in $(seq 1 120); do
+            if grep -q '^native_startup_checkpoint=ready$' "$log" 2>/dev/null; then
+              ready_ms="$(date +%s%3N)"
+              break
+            fi
+            if ! kill -0 "$pid" 2>/dev/null; then
+              break
+            fi
+            sleep 0.1
+          done
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          set -e
+          [[ -n "$ready_ms" ]] || {
+            cat "$log" >&2
+            echo "Native startup did not reach ready checkpoint." >&2
+            exit 1
+          }
+          elapsed=$((ready_ms - start_ms))
+          echo "startup_ready_ms=$elapsed" \
+            | tee -a "$PV_NATIVE_RELEASE_ROOT/evidence/summary.txt"
+
+      - name: Close dependency, security and license inventory
+        if: matrix.variant == 'a'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PV_NATIVE_RELEASE_ROOT/verify/squashfs-root"
+          evidence="$PV_NATIVE_RELEASE_ROOT/evidence"
+          host="$root/usr/bin/pikachu-volleyball-native"
+          importer="$root/usr/bin/electron-preferences-importer"
+          test -x "$host"
+          test -x "$importer"
+
+          find "$root" -printf '%P\t%y\t%s\n' | sort > "$evidence/release-file-inventory.tsv"
+          readelf -d "$host" > "$evidence/native-host-dynamic.txt"
+          readelf -d "$importer" > "$evidence/importer-dynamic.txt"
+          {
+            objdump -T "$host"
+            find "$root/usr/lib" -type f -maxdepth 1 -print0 \
+              | sort -z | xargs -0 -r -n1 objdump -T
+          } 2>/dev/null \
+            | grep -Eo 'GLIBC(X|)_[0-9]+(\.[0-9]+)*' \
+            | sort -Vu > "$evidence/glibc-symbol-versions.txt" || true
+
+          if find "$root" -type f \( \
+            -name 'chrome-sandbox' -o -name 'app.asar' -o \
+            -name 'electron' -o -name 'node' -o -iname '*chromium*' -o \
+            -iname '*webkitgtk*' -o -iname '*gstreamer*' \
+          \) -print -quit | grep -q .; then exit 1; fi
+
+          for required in \
+            SDL3-LICENSE.txt SDL3_ttf-LICENSE.txt QuickJS-LICENSE.txt \
+            Unifont-NOTICE.txt leveldb/LICENSE accesskit/LICENSE-APACHE \
+            accesskit/LICENSE-MIT; do
+            test -s "$root/usr/share/licenses/pikachu-volleyball-native/$required"
+          done
+          find "$root/usr/share/licenses/pikachu-volleyball-native/runtime" \
+            -type f -name '*.copyright' -print -quit | grep -q .
+
+          {
+            echo 'release_dependency_inventory=PASS'
+            echo 'release_security_inventory=PASS'
+            echo 'release_license_inventory=PASS'
+            echo "release_file_inventory_sha256=$(sha256sum "$evidence/release-file-inventory.tsv" | awk '{print $1}')"
+            echo "glibc_symbol_inventory_sha256=$(sha256sum "$evidence/glibc-symbol-versions.txt" | awk '{print $1}')"
+          } | tee -a "$evidence/summary.txt"
+
+
+      - name: Verify the tested AppImage and component digests
+        id: hashes
+        run: |
+          set -euo pipefail
+          cd "$PV_NATIVE_RELEASE_ROOT"
+          sha256sum -c SHA256SUMS.txt
+          sha256sum Pikachu-Volleyball-Native-x86_64.AppImage
+          echo "native_${{ matrix.variant }}=$(sha256sum Pikachu-Volleyball-Native-x86_64.AppImage | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          grep -Fx 'source_head_sha=e2e9f7a7e70bbaa05ef96d4dee2a70b81f3eb33b' evidence/summary.txt
+          for key in sha256 native_bundle_sha256 native_host_sha256 electron_importer_sha256 provenance_sha256 appdir_inventory_sha256 appdir_content_sha256; do
+            grep -Ex "$key=[0-9a-f]{64}" evidence/summary.txt
+          done
       - name: Check exact package on five distributions
+        if: matrix.variant == 'b'
         run: |
           set -euo pipefail
           app="$PV_NATIVE_RELEASE_ROOT/Pikachu-Volleyball-Native-x86_64.AppImage"
@@ -105,7 +223,7 @@ jobs:
           exit "$failed"
 
       - name: Check actual native pause and dialog behavior
-        if: always()
+        if: matrix.variant == 'a'
         run: |
           set -euo pipefail
           export PV_NATIVE_PREFS_DIR="$RUNNER_TEMP/qa-prefs" PV_NATIVE_A11Y_STATE_FILE="$RUNNER_TEMP/state"
@@ -132,6 +250,61 @@ jobs:
           key Tab
           echo 'Reverse Tab observation'
           key Shift_L+Tab
-          if grep -Fxq 'modal_open=0' "$PV_NATIVE_A11Y_STATE_FILE"; then echo 'reverse_tab=unexpected_close'; else echo 'reverse_tab=retained'; fi
+          grep -Fx 'modal_open=1' "$PV_NATIVE_A11Y_STATE_FILE"
+          key Return
+          grep -Fx 'modal_open=0' "$PV_NATIVE_A11Y_STATE_FILE"
+          grep -Fx 'visible=1' "$PV_NATIVE_A11Y_STATE_FILE"
+          echo 'reverse_tab=retained'
           kill -0 "$pid"
           CHECK
+
+  android:
+    outputs:
+      apk_a: ${{ steps.apk.outputs.apk_a }}
+      apk_b: ${{ steps.apk.outputs.apk_b }}
+    name: Unsigned Android ${{ matrix.variant }}
+    strategy:
+      matrix:
+        variant: [a, b]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      APK: android/probe/build/outputs/apk/release/RuntimeProbe-release-unsigned.apk
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: e2e9f7a7e70bbaa05ef96d4dee2a70b81f3eb33b
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit
+      - name: Build and inspect the game
+        id: apk
+        run: |
+          bash android/probe/ci-build.sh
+          sha256sum "$APK"
+          echo "apk_${{ matrix.variant }}=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          stat -c %s "$APK"
+          unzip -Z1 "$APK" | sort | sha256sum
+  compare:
+    needs: [native-build, android]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 3
+    steps:
+      - name: Require independent build agreement
+        env:
+          LINUX_A: ${{ needs.native-build.outputs.native_a }}
+          LINUX_B: ${{ needs.native-build.outputs.native_b }}
+          APK_A: ${{ needs.android.outputs.apk_a }}
+          APK_B: ${{ needs.android.outputs.apk_b }}
+        run: |
+          set -euo pipefail
+          [[ "$LINUX_A" =~ ^[0-9a-f]{64}$ && "$LINUX_A" == "$LINUX_B" ]]
+          echo 'Independent AppImages match'
+          [[ "$APK_A" =~ ^[0-9a-f]{64}$ && "$APK_A" == "$APK_B" ]]
+          echo 'Independent APKs match'
