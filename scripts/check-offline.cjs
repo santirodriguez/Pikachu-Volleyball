@@ -20,10 +20,17 @@ for (const file of files) {
 for (const file of ['images/menu-sunset.png', 'images/language-flags.png', 'sounds/bgm.mp3']) {
   assert.ok(files.includes('resources/assets/' + file), 'Missing asset: ' + file);
 }
+const notices = readFileSync('dist/third-party-notices.txt', 'utf8');
+for (const name of ['@pixi/core', 'earcut', 'eventemitter3', 'workbox-core']) {
+  const license = readFileSync('node_modules/' + name + '/LICENSE', 'utf8');
+  assert.ok(notices.includes(license.replace(/\r\n/g, '\n').trim()), name);
+}
+assert.ok(sw.includes('third-party-notices.txt'), 'Notices missing from precache');
 console.log('Production precache inventory passed.');
 
-const chrome = '/usr/bin/google-chrome';
+const chrome = process.env.PV_CHROME_PATH || '/usr/bin/google-chrome';
 if (!existsSync(chrome)) {
+  assert.ok(!process.env.PV_CHROME_PATH, 'Browser not found at PV_CHROME_PATH: ' + chrome);
   console.log('Browser smoke skipped. Google Chrome for Linux is unavailable.');
   return;
 }
@@ -54,6 +61,16 @@ async function exercise() {
   for (const locale of ['es-ar', 'ko', 'ja', 'zh', 'ca', 'en']) {
     await load(locale);
     if (!frame.contentWindow.navigator.serviceWorker.controller) throw new Error(locale);
+    const history = await frame.contentWindow.fetch('update-history/index.html');
+    const page = new DOMParser().parseFromString(await history.text(), 'text/html');
+    const link = page.querySelector('a[href="../../third-party-notices.txt"]');
+    if (!history.ok || !link?.textContent.trim()) throw new Error('Notice link: ' + locale);
+    const notices = await frame.contentWindow.fetch(
+      new URL(link.getAttribute('href'), history.url)
+    );
+    if (!notices.ok || !(await notices.text()).includes('workbox-core@')) {
+      throw new Error('Offline notices: ' + locale);
+    }
     find('#pv-menu-trigger').click();
     await wait(() => find('#pv-menu-overlay:not([hidden])'), 'Menu: ' + locale);
     for (const file of ['images/menu-sunset.png', 'images/language-flags.png', 'sounds/bgm.mp3']) {

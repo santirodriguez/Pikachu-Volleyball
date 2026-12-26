@@ -414,3 +414,32 @@ test('About routes every open and copy button to its own URL in all languages', 
   }
   assert.equal(errors.size, 6);
 });
+
+test('reverse Tab never activates Restart or Quit in a native dialog', () => {
+  const { createNativeMenuState } = loadNativeMenuState();
+  for (const locale of menuLogicModule.SUPPORTED_LOCALES) {
+    for (const arrow of ['ArrowDown', 'ArrowUp']) {
+      const commands = createCommands();
+      const menu = createNativeMenuState(commands.api, locale);
+      menu.open();
+      menu.handleKey(arrow, true);
+      menu.handleKey('Enter', true);
+      const focus = () =>
+        menu.getFrame().modal?.items.find((item) => item.focused)?.modalAction;
+      assert.equal(focus(), 'cancel');
+      menu.handleKey('Tab', true);
+      assert.equal(focus(), 'accept');
+      menu.handleKey('ShiftLeft', true, false, true);
+      assert.equal(focus(), 'accept');
+      menu.handleKey('Tab', true, false, true);
+      menu.handleKey('Tab', false, false, true);
+      menu.handleKey('ShiftLeft', false);
+      assert.equal(focus(), 'cancel');
+      menu.handleKey('Enter', true);
+      assert.equal(menu.getFrame().modal, null);
+      assert.equal(menu.isVisible(), true);
+      assert.equal(commands.events.restarted, 0);
+      assert.equal(commands.events.quit, 0);
+    }
+  }
+});

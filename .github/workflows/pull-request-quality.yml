@@ -23,6 +23,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -108,3 +109,74 @@ jobs:
             echo "README still advertises an alpha release" >&2
             exit 1
           fi
+
+  android:
+    name: Verify unsigned Android APK
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      APK: android/probe/build/outputs/apk/release/RuntimeProbe-release-unsigned.apk
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit
+      - name: Build and inspect the game
+        run: |
+          bash android/probe/ci-build.sh
+          sha256sum "$APK" >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare touch input on Node and QuickJS
+        working-directory: android/probe
+        run: |
+          make -C .deps/quickjs -j2 qjs
+          export QJS="$PWD/.deps/quickjs/qjs"
+          bash test/check.sh
+          bash touch/check.sh
+
+  linux-preflight:
+    name: Verify Linux without uploads
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'release/')
+    needs: quality
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit
+      - name: Install native build and validation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config curl xz-utils patchelf \
+            binutils file libfuse2 xvfb x11-utils dbus-x11 at-spi2-core \
+            python3-pyatspi libpng-dev libmpg123-dev libfreetype6-dev \
+            libharfbuzz-dev libasound2-dev libpulse-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libwayland-dev libdrm-dev libgbm-dev libegl1-mesa-dev libgl1-mesa-dev
+
+      - name: Build twice and check FUSE, accessibility and five distributions
+        run: bash scripts/check-linux-preflight.sh

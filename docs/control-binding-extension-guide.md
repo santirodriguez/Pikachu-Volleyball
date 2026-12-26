@@ -134,7 +134,7 @@ IDs merely to match a new display name.
 
 1. Add one definition to `CONTROL_BINDING_DEFINITIONS`.
 2. Give it a unique default `KeyboardEvent.code`.
-3. Add localized action labels to `integrated_menu_strings.js` for all five locales.
+3. Add localized action labels to `integrated_menu_strings.js` for all six locales.
 4. Include it in `getPlayerKeyboardConfig()` and verify both the browser keyboard and native action-state adapters, including SDL scancode coverage.
 5. Add conflict, persistence, reset and runtime tests.
 6. Verify keyboard-only and mouse-only editing in the AppImage.

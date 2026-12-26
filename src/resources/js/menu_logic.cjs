@@ -10,11 +10,11 @@ const LANGUAGES = Object.freeze([
   { locale: 'zh', label: '中文' },
 ].map(Object.freeze));
 const SUPPORTED_LOCALES = Object.freeze(LANGUAGES.map(({ locale }) => locale));
+// Shift starts reverse Tab navigation. Gameplay power bindings are separate.
 const MENU_CONFIRM_KEYS = Object.freeze([
   'Enter',
   'NumpadEnter',
   'KeyZ',
-  'ShiftLeft',
   'ControlRight',
 ]);
 

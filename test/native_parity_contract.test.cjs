@@ -79,7 +79,6 @@ test('native parity freezes menu confirm keys and locale normalization', () => {
     'Enter',
     'NumpadEnter',
     'KeyZ',
-    'ShiftLeft',
     'ControlRight',
   ]);
   assert.equal(menuModule.wrapIndex(-1, 5), 4);

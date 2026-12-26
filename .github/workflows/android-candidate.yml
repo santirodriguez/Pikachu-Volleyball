@@ -1,0 +1,88 @@
+name: Android candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Reviewed 40-character commit on main
+        required: true
+        type: string
+      mode:
+        description: Verification only or approved public APK upload
+        type: choice
+        default: verify
+        options:
+          - verify
+          - sign-and-upload-public-apk
+      unsigned_sha256:
+        description: Unsigned SHA-256 from the verification run (required for signing)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    if: github.repository == 'santirodriguez/Pikachu-Volleyball' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      APK: android/probe/build/outputs/apk/release/RuntimeProbe-release-unsigned.apk
+    steps:
+      - name: Check approval target
+        env:
+          EXPECTED: ${{ inputs.expected_sha }}
+        run: |
+          [[ "$EXPECTED" == "$GITHUB_SHA" && "$GITHUB_REF" == refs/heads/main ]]
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+          package-manager-cache: false
+      - name: Validate product metadata and tests
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm run test:unit
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "NAME=Pikachu-Volleyball-$version" >> "$GITHUB_ENV"
+      - name: Build and verify unsigned APK
+        env:
+          MODE: ${{ inputs.mode }}
+          REVIEWED: ${{ inputs.unsigned_sha256 }}
+        run: |
+          bash android/probe/ci-build.sh
+          digest=$(sha256sum "$APK" | cut -d' ' -f1)
+          printf 'Commit %s\n\nUnsigned SHA-256 %s\n' "$GITHUB_SHA" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$MODE" == sign-and-upload-public-apk ]]; then
+            [[ "$REVIEWED" == "$digest" ]]
+          fi
+      - name: Sign approved candidate
+        if: inputs.mode == 'sign-and-upload-public-apk'
+        env:
+          PIKACHU_RELEASE_KEYSTORE_B64: ${{ secrets.PIKACHU_RELEASE_KEYSTORE_B64 }}
+          PIKACHU_RELEASE_STORE_PASSWORD: ${{ secrets.PIKACHU_RELEASE_STORE_PASSWORD }}
+          PIKACHU_RELEASE_KEY_ALIAS: ${{ secrets.PIKACHU_RELEASE_KEY_ALIAS }}
+          PIKACHU_RELEASE_KEY_PASSWORD: ${{ secrets.PIKACHU_RELEASE_KEY_PASSWORD }}
+        run: |
+          mkdir -m 700 candidate
+          bash android/probe/sign-release.sh "$APK" "candidate/$NAME.apk"
+      - name: Verify final package
+        if: inputs.mode == 'sign-and-upload-public-apk'
+        run: |
+          bash android/probe/verify.sh "candidate/$NAME.apk" release
+          cd candidate
+          sha256sum "$NAME.apk" | tee "$NAME.apk.sha256" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: inputs.mode == 'sign-and-upload-public-apk'
+        with:
+          name: Android-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            candidate/*.apk
+            candidate/*.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

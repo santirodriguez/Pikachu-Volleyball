@@ -9,6 +9,35 @@ SHA, artifact identity and measured checksum/size/startup in the candidate PR.
 Record CI results, browser checks and [device tests](v3-manual-qa.md) separately.
 List any checks that remain open.
 
+## Linux preflight without uploads
+
+For a same-repository pull request from `release/*` to `main`, Pull Request
+Quality checks out the PR head and runs [the preflight](../scripts/check-linux-preflight.sh)
+on one Ubuntu runner. Two builds use separate directories on that host.
+The job requires byte equality, direct FUSE execution and live AT-SPI checks.
+It mounts one candidate read-only in five network-disabled containers
+and checks the host, graphics, audio mixer and preferences in each.
+
+The job summary records the source revision, candidate digest and results.
+No candidate, screenshot or container image is uploaded by this job.
+A failure or skipped check is not a pass. This preflight does not replace
+the independent-runner comparison in Release Candidate Readiness, which
+uploads artifacts, or the [manual checks](v3-manual-qa.md).
+
+## Android checks
+
+Pull Request Quality runs the shared unsigned build after the Web and unit
+checks. It verifies the APK and runs touch tests on Node and QuickJS.
+Keep this evidence separate from the Linux AppImage gate. A successful
+build cannot confirm the signing certificate, audible playback or touch
+comfort on a phone. Record those checks against the tested build.
+
+Follow the [Android guide](../android/probe/README.md) for device checks,
+manual signing and artifact handling. The Linux release workflow attaches
+only the AppImage and its checksum. Android requires a separate approval
+and upload. Review [resource provenance](resource-provenance.md) for each
+distribution channel before uploading any public binary.
+
 ## Release architecture
 
 The supported Linux desktop path is now the production native AppImage:
