@@ -1,0 +1,228 @@
+name: Isolated candidate verification
+on:
+  push:
+    branches: [qa/rc-b48edfd]
+permissions:
+  contents: read
+jobs:
+  native-build:
+    name: Native build ${{ matrix.variant }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [a, b]
+
+    steps:
+      - name: Check out exact task head
+        uses: actions/checkout@v5
+        with:
+          ref: b48edfda1cf0361cfcb0d8386edf223de4c12a75
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+          package-manager-cache: false
+
+      - name: Install JavaScript dependencies
+        run: npm ci --ignore-scripts --no-audit
+
+      - name: Install native build and validation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config curl xz-utils patchelf \
+            binutils file libfuse2 xvfb x11-utils xdotool dbus-x11 at-spi2-core \
+            python3-pyatspi libpng-dev libmpg123-dev libfreetype6-dev \
+            libharfbuzz-dev libasound2-dev libpulse-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libwayland-dev libdrm-dev libgbm-dev libegl1-mesa-dev libgl1-mesa-dev
+
+      - name: Build production native AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE/build/release-candidate/native-${{ matrix.variant }}"
+          echo "PV_NATIVE_RELEASE_ROOT=$root" >> "$GITHUB_ENV"
+          PV_NATIVE_RELEASE_ROOT="$root" bash scripts/build-native-appimage.sh
+
+      - name: Require real direct AppImage execution
+        if: matrix.variant == 'a'
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fxq 'direct_appimage_self_test=PASS' \
+            "$PV_NATIVE_RELEASE_ROOT/evidence/summary.txt"
+
+      - name: Validate production accessibility through AT-SPI
+        if: matrix.variant == 'a'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dbus-run-session -- env PV_PHASE5_NATIVE_ROOT="$PV_NATIVE_RELEASE_ROOT" \
+            bash scripts/run-phase5-production-accessibility.sh
+
+      - name: Measure native startup to ready checkpoint
+        if: matrix.variant == 'a'
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$PV_NATIVE_RELEASE_ROOT/evidence/startup-observation.txt"
+          prefs="$PV_NATIVE_RELEASE_ROOT/startup-preferences"
+          rm -rf "$prefs"
+          mkdir -p "$prefs"
+          start_ms="$(date +%s%3N)"
+          set +e
+          timeout 12 xvfb-run -a env \
+            SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software \
+            PV_NATIVE_PREFS_DIR="$prefs" \
+            stdbuf -oL "$PV_NATIVE_RELEASE_ROOT/PikachuVolleyballNative.AppDir/AppRun" \
+            > "$log" 2>&1 &
+          pid=$!
+          ready_ms=''
+          for _ in $(seq 1 120); do
+            if grep -q '^native_startup_checkpoint=ready$' "$log" 2>/dev/null; then
+              ready_ms="$(date +%s%3N)"
+              break
+            fi
+            if ! kill -0 "$pid" 2>/dev/null; then
+              break
+            fi
+            sleep 0.1
+          done
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          set -e
+          [[ -n "$ready_ms" ]] || {
+            cat "$log" >&2
+            echo "Native startup did not reach ready checkpoint." >&2
+            exit 1
+          }
+          elapsed=$((ready_ms - start_ms))
+          echo "startup_ready_ms=$elapsed" \
+            | tee -a "$PV_NATIVE_RELEASE_ROOT/evidence/summary.txt"
+
+      - name: Close dependency, security and license inventory
+        if: matrix.variant == 'a'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PV_NATIVE_RELEASE_ROOT/verify/squashfs-root"
+          evidence="$PV_NATIVE_RELEASE_ROOT/evidence"
+          host="$root/usr/bin/pikachu-volleyball-native"
+          importer="$root/usr/bin/electron-preferences-importer"
+          test -x "$host"
+          test -x "$importer"
+
+          find "$root" -printf '%P\t%y\t%s\n' | sort > "$evidence/release-file-inventory.tsv"
+          readelf -d "$host" > "$evidence/native-host-dynamic.txt"
+          readelf -d "$importer" > "$evidence/importer-dynamic.txt"
+          {
+            objdump -T "$host"
+            find "$root/usr/lib" -type f -maxdepth 1 -print0 \
+              | sort -z | xargs -0 -r -n1 objdump -T
+          } 2>/dev/null \
+            | grep -Eo 'GLIBC(X|)_[0-9]+(\.[0-9]+)*' \
+            | sort -Vu > "$evidence/glibc-symbol-versions.txt" || true
+
+          if find "$root" -type f \( \
+            -name 'chrome-sandbox' -o -name 'app.asar' -o \
+            -name 'electron' -o -name 'node' -o -iname '*chromium*' -o \
+            -iname '*webkitgtk*' -o -iname '*gstreamer*' \
+          \) -print -quit | grep -q .; then exit 1; fi
+
+          for required in \
+            SDL3-LICENSE.txt SDL3_ttf-LICENSE.txt QuickJS-LICENSE.txt \
+            Unifont-NOTICE.txt leveldb/LICENSE accesskit/LICENSE-APACHE \
+            accesskit/LICENSE-MIT; do
+            test -s "$root/usr/share/licenses/pikachu-volleyball-native/$required"
+          done
+          find "$root/usr/share/licenses/pikachu-volleyball-native/runtime" \
+            -type f -name '*.copyright' -print -quit | grep -q .
+
+          {
+            echo 'release_dependency_inventory=PASS'
+            echo 'release_security_inventory=PASS'
+            echo 'release_license_inventory=PASS'
+            echo "release_file_inventory_sha256=$(sha256sum "$evidence/release-file-inventory.tsv" | awk '{print $1}')"
+            echo "glibc_symbol_inventory_sha256=$(sha256sum "$evidence/glibc-symbol-versions.txt" | awk '{print $1}')"
+          } | tee -a "$evidence/summary.txt"
+
+
+      - name: Verify the tested AppImage and component digests
+        id: hashes
+        run: |
+          set -euo pipefail
+          cd "$PV_NATIVE_RELEASE_ROOT"
+          sha256sum -c SHA256SUMS.txt
+          sha256sum Pikachu-Volleyball-Native-x86_64.AppImage
+          grep -Fx 'source_head_sha=b48edfda1cf0361cfcb0d8386edf223de4c12a75' evidence/summary.txt
+          for key in sha256 native_bundle_sha256 native_host_sha256 electron_importer_sha256 provenance_sha256 appdir_inventory_sha256 appdir_content_sha256; do
+            grep -Ex "$key=[0-9a-f]{64}" evidence/summary.txt
+          done
+      - name: Exercise paused window resizing under X11
+        if: matrix.variant == 'a'
+        run: |
+          set -euo pipefail
+          export PV_NATIVE_PREFS_DIR="$RUNNER_TEMP/resize-prefs"
+          mkdir -p "$PV_NATIVE_PREFS_DIR"
+          export SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software PV_NATIVE_LOOP_STATS=1 SDL_VIDEODRIVER=x11
+          timeout 45 xvfb-run -a -s '-screen 0 1920x1080x24' bash -eu <<'CHECK'
+          "$PV_NATIVE_RELEASE_ROOT/PikachuVolleyballNative.AppDir/AppRun" >"$RUNNER_TEMP/window.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/window.log"' EXIT
+          for n in {1..100}; do
+            if grep -q '^native_startup_checkpoint=ready' "$RUNNER_TEMP/window.log"; then break; fi
+            sleep .1
+          done
+          win=$(xdotool search --onlyvisible --name 'Pikachu Volleyball' | head -1)
+          test -n "$win"
+          xdotool windowfocus "$win" key p
+          sleep .5
+          for size in 800x600 1024x768 1600x900 1280x720; do
+            xdotool windowsize "$win" "${size%x*}" "${size#*x}"
+            sleep .35
+            xdotool getwindowgeometry "$win" | grep -F "$size"
+            kill -0 "$pid"
+          done
+          xdotool key Tab shift+Tab Escape
+          sleep .5
+          xdotool key p
+          sleep .5
+          kill -0 "$pid"
+          echo 'resize_events=PASS'
+          CHECK
+  android:
+    name: Unsigned Android ${{ matrix.variant }}
+    strategy:
+      matrix:
+        variant: [a, b]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      APK: android/probe/build/outputs/apk/release/RuntimeProbe-release-unsigned.apk
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: b48edfda1cf0361cfcb0d8386edf223de4c12a75
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit
+      - name: Build and inspect the game
+        run: |
+          bash android/probe/ci-build.sh
+          sha256sum "$APK"
+          stat -c %s "$APK"
+          unzip -Z1 "$APK" | sort | sha256sum
